@@ -1349,6 +1349,13 @@
                   <button type="button" id="btn-gas-pull" onclick="GasSync.pullData()" class="btn btn-navy btn-sm flex-1">Tarik dari Sheets</button>
                 </div>
               </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="set-gas-auto-naming" checked class="rounded border-slate-300 text-blue-600" onchange="GasSync.saveAutoNaming(this.checked); GasSync.updateNamingPreview();" />
+                  <span>Ubah nama tab Google Sheets otomatis sesuai <strong>Kelas &amp; Mata Pelajaran</strong></span>
+                </label>
+                <span id="gas-naming-preview" class="font-mono text-[11px] text-slate-500"></span>
+              </div>
               <div id="gas-status-box" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded p-2.5">
                 Status: Belum terhubung. Tempel URL deployment Web App dari Google Apps Script Anda untuk mengaktifkan sinkronisasi.
               </div>
@@ -3505,6 +3512,9 @@
         document.getElementById('set-default-rounding').value = String(s.defaultRounding);
         const gasInput = document.getElementById('set-gas-url');
         if (gasInput) gasInput.value = GasSync.getUrl();
+        const gasAutoCheck = document.getElementById('set-gas-auto-naming');
+        if (gasAutoCheck) gasAutoCheck.checked = GasSync.getAutoNaming();
+        GasSync.updateNamingPreview();
 
         this.draftCategories = JSON.parse(JSON.stringify(s.categories));
         document.getElementById('categories-error').classList.add('hidden');
@@ -3529,6 +3539,7 @@
 
         Store.save();
         UI.syncGlobalChrome();
+        GasSync.updateNamingPreview();
         UI.toast('Pengaturan umum berhasil disimpan.', 'success');
       },
 
@@ -3878,6 +3889,7 @@
        ========================================================= */
     const GasSync = {
       URL_KEY: 'edugrade_gas_webapp_url',
+      AUTO_NAMING_KEY: 'edugrade_gas_auto_naming',
 
       getUrl() {
         try {
@@ -3885,6 +3897,48 @@
         } catch {
           return '';
         }
+      },
+
+      saveUrl(url) {
+        try {
+          localStorage.setItem(this.URL_KEY, String(url || '').trim());
+        } catch (err) {
+          console.warn('Gagal menyimpan URL GAS:', err);
+        }
+      },
+
+      getAutoNaming() {
+        try {
+          const val = localStorage.getItem(this.AUTO_NAMING_KEY);
+          return val === null ? true : val === 'true';
+        } catch {
+          return true;
+        }
+      },
+
+      saveAutoNaming(enabled) {
+        try {
+          localStorage.setItem(this.AUTO_NAMING_KEY, String(Boolean(enabled)));
+        } catch (err) {
+          console.warn('Gagal menyimpan preferensi penamaan tab GAS:', err);
+        }
+      },
+
+      getPreviewSheetNames() {
+        if (!this.getAutoNaming()) {
+          return ['Students', 'Scenarios', 'ScenarioResults'];
+        }
+        const s = Store.state.settings || {};
+        const clean = (txt, fb) => String(txt || '').trim().replace(/[\[\]\*\?\/\\:]/g, '').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 35) || fb;
+        const prefix = `${clean(s.className, 'Kelas')}_${clean(s.subject, 'Mapel')}`;
+        return [`${prefix}_Siswa`, `${prefix}_Skenario`, `${prefix}_HasilSimulasi`];
+      },
+
+      updateNamingPreview() {
+        const el = document.getElementById('gas-naming-preview');
+        if (!el) return;
+        const names = this.getPreviewSheetNames();
+        el.textContent = `Tab aktif: ${names.join(', ')}`;
       },
 
       saveUrl(url) {
@@ -3954,11 +4008,16 @@
             method: 'POST',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'push', data: Store.state })
+            body: JSON.stringify({
+              action: 'push',
+              autoSheetNaming: this.getAutoNaming(),
+              data: Store.state
+            })
           });
           const json = await res.json();
           if (!json.ok) throw new Error(json.error || 'Gagal menyimpan data ke Sheets.');
-          this.setStatus(`Sinkronisasi berhasil: ${Store.state.students.length} siswa terkirim pada ${Utils.fmtDate(json.timestamp)}.`, 'success');
+          const tabInfo = json.sheetNames ? ` → Tab: ${json.sheetNames.STUDENTS}, ${json.sheetNames.SCENARIOS}, ${json.sheetNames.SCENARIO_RESULTS}` : '';
+          this.setStatus(`Sinkronisasi berhasil: ${Store.state.students.length} siswa terkirim pada ${Utils.fmtDate(json.timestamp)}${tabInfo}.`, 'success');
           UI.toast('Data berhasil dikirim ke Google Sheets.', 'success');
         } catch (err) {
           this.setStatus(`Gagal mengirim data: ${err.message}`, 'error');
