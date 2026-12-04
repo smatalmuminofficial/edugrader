@@ -1,0 +1,4088 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduGrade — Smart Grade Adjuster V1.0.1</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN (with built-in canvas fallback if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- SheetJS CDN for XLSX Import/Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* =========================================================
+       EDUGRADE PRECISION SPREADSHEET & LEDGER DESIGN SYSTEM
+       ========================================================= */
+    :root {
+      --navy: #0B1228;
+      --navy-secondary: #111D3A;
+      --blue: #2563EB;
+      --light-blue: #DBEAFE;
+      --gold: #F5C542;
+      --yellow: #FACC15;
+      --white: #FFFFFF;
+      --bg: #F5F7FB;
+      --text: #172033;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --success: #16A34A;
+      --warning: #F59E0B;
+      --danger: #DC2626;
+      --sidebar-width: 256px;
+      --sidebar-collapsed: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .num, td.num, th.num, input[type="number"] {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle technical grid */
+    .bg-navy-grid {
+      background-color: var(--navy);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .bg-light-grid {
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      transition: width 0.18s ease, transform 0.2s ease;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sidebar.collapsed {
+      width: var(--sidebar-collapsed);
+    }
+
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .brand-text,
+    .sidebar.collapsed .user-meta,
+    .sidebar.collapsed .sidebar-section-title {
+      display: none;
+    }
+
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .sidebar.collapsed #btn-collapse-sidebar svg {
+      transform: rotate(180deg);
+    }
+
+    .main-wrapper {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      transition: margin-left 0.18s ease;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .main-wrapper.sidebar-collapsed {
+      margin-left: var(--sidebar-collapsed);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 18, 40, 0.55);
+      z-index: 35;
+    }
+
+    .sidebar-backdrop.active {
+      display: block;
+    }
+
+    @media (max-width: 1023px) {
+      .sidebar {
+        transform: translateX(-100%);
+        width: var(--sidebar-width) !important;
+      }
+      .sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .sidebar.collapsed .nav-label,
+      .sidebar.collapsed .brand-text,
+      .sidebar.collapsed .user-meta,
+      .sidebar.collapsed .sidebar-section-title {
+        display: block;
+      }
+      .sidebar.collapsed .nav-item {
+        justify-content: flex-start;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+      }
+      .main-wrapper,
+      .main-wrapper.sidebar-collapsed {
+        margin-left: 0;
+      }
+    }
+
+    /* Navigation Items */
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 4px;
+      color: #CBD5E1;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+      border: 1px solid transparent;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+    }
+
+    .nav-item:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+    }
+
+    .nav-item.active {
+      background-color: var(--navy-secondary);
+      color: #FFFFFF;
+      border-color: rgba(245, 197, 66, 0.35);
+      box-shadow: inset 3px 0 0 var(--gold);
+    }
+
+    .nav-item.active svg {
+      color: var(--gold);
+    }
+
+    /* Crisp Spreadsheet Panels */
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .panel-header {
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    /* Unified KPI Metric Ledger */
+    .metric-ledger {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      background: var(--white);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--navy);
+      border-radius: 4px;
+    }
+
+    .metric-cell {
+      padding: 0.9rem 1rem;
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 1279px) {
+      .metric-ledger { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 639px) {
+      .metric-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* Spreadsheet Data Tables */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.825rem;
+      text-align: left;
+    }
+
+    .data-table thead th {
+      background-color: #F8FAFC;
+      color: #334155;
+      font-weight: 600;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid #EEF2F6;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .data-table thead th:last-child,
+    .data-table tbody td:last-child {
+      border-right: none;
+    }
+
+    .data-table thead th.sortable {
+      cursor: pointer;
+    }
+
+    .data-table thead th.sortable:hover {
+      background-color: #EFF4F9;
+      color: var(--navy);
+    }
+
+    .data-table tbody td {
+      padding: 0.58rem 0.85rem;
+      border-bottom: 1px solid #EEF2F6;
+      border-right: 1px solid #F4F7FA;
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:hover {
+      background-color: #F8FAFC;
+    }
+
+    .data-table tbody tr.row-highest {
+      background-color: rgba(245, 197, 66, 0.14);
+    }
+
+    .data-table tbody tr.row-lowest {
+      background-color: rgba(220, 38, 38, 0.05);
+    }
+
+    /* Form Controls & Buttons */
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.84rem;
+      color: var(--text);
+      background-color: var(--white);
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      outline: none;
+      transition: border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+
+    .form-input.invalid {
+      border-color: var(--danger);
+      background-color: #FEF2F2;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.48rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--blue);
+      color: var(--white);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #1D4ED8;
+    }
+
+    .btn-navy {
+      background-color: var(--navy);
+      color: var(--white);
+    }
+
+    .btn-navy:hover:not(:disabled) {
+      background-color: var(--navy-secondary);
+    }
+
+    .btn-gold {
+      background-color: var(--gold);
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background-color: #EAB308;
+    }
+
+    .btn-outline {
+      background-color: var(--white);
+      color: var(--text);
+      border-color: #CBD5E1;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background-color: #F8FAFC;
+      border-color: #94A3B8;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: var(--white);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: #B91C1C;
+    }
+
+    .btn-sm {
+      padding: 0.34rem 0.65rem;
+      font-size: 0.77rem;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-success { background: #DCFCE7; color: #166534; }
+    .badge-danger  { background: #FEE2E2; color: #991B1B; }
+    .badge-warning { background: #FEF3C7; color: #92400E; }
+    .badge-blue    { background: #DBEAFE; color: #1E40AF; }
+    .badge-gold    { background: #FEF9C3; color: #854D0E; border: 1px solid #FDE047; }
+    .badge-slate   { background: #F1F5F9; color: #475569; }
+
+    /* Views */
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 18, 40, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 60;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 30px -8px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-box.modal-lg { max-width: 820px; }
+    .modal-box.modal-xl { max-width: 1020px; }
+
+    .modal-body {
+      padding: 1.2rem;
+      overflow-y: auto;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-width: 360px;
+      width: calc(100% - 2.5rem);
+    }
+
+    .toast {
+      background: var(--navy);
+      color: var(--white);
+      padding: 0.7rem 0.95rem;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      box-shadow: 0 8px 16px -4px rgba(15, 23, 42, 0.28);
+      border-left: 4px solid var(--blue);
+    }
+
+    .toast.toast-success { border-left-color: var(--success); }
+    .toast.toast-warning { border-left-color: var(--gold); }
+    .toast.toast-danger  { border-left-color: var(--danger); }
+
+    /* Tooltip */
+    .tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .tooltip-wrap .tooltip-text {
+      visibility: hidden;
+      opacity: 0;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy);
+      color: var(--white);
+      font-size: 0.72rem;
+      font-weight: 400;
+      padding: 0.4rem 0.65rem;
+      border-radius: 4px;
+      width: 220px;
+      text-align: left;
+      z-index: 50;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+      text-transform: none;
+      letter-spacing: normal;
+      line-height: 1.4;
+    }
+
+    .tooltip-wrap:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 250px;
+      width: 100%;
+    }
+
+    /* Print Friendly Report */
+    #print-report {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+      }
+      .app-shell, .modal-overlay, .toast-container {
+        display: none !important;
+      }
+      #print-report {
+        display: block !important;
+        padding: 0;
+        font-size: 11pt;
+      }
+      #print-report table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+      #print-report th, #print-report td {
+        border: 1px solid #334155;
+        padding: 5px 8px;
+        font-size: 9.5pt;
+      }
+      #print-report th {
+        background-color: #F1F5F9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="UI.toggleMobileSidebar(false)"></div>
+
+    <!-- =========================================================
+         SIDEBAR NAVIGATION
+         ========================================================= -->
+    <aside id="sidebar" class="sidebar bg-navy-grid text-white">
+      <div class="flex items-center justify-between px-4 h-14 border-b border-white/10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded bg-[#111D3A] border border-[#F5C542]/45 flex items-center justify-center flex-shrink-0">
+            <svg class="w-4 h-4 text-[#F5C542]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+          </div>
+          <div class="brand-text truncate">
+            <div class="font-bold text-sm tracking-tight leading-tight text-white">EduGrade</div>
+            <div class="text-[11px] text-slate-400 truncate">Smart Grade Adjuster</div>
+          </div>
+        </div>
+        <button id="btn-collapse-sidebar" type="button" title="Ciutkan / Perluas Sidebar" class="hidden lg:inline-flex p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition">
+          <svg class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" onclick="UI.toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10" aria-label="Tutup menu">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-0.5">
+        <div class="sidebar-section-title px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Workspace</div>
+
+        <button type="button" class="nav-item active" data-view="dashboard" onclick="Router.go('dashboard')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span class="nav-label">Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="students" onclick="Router.go('students')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="nav-label">Data Siswa</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="input-scores" onclick="Router.go('input-scores')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <span class="nav-label">Input Nilai</span>
+        </button>
+
+        <div class="sidebar-section-title px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Pengolahan & Analisis</div>
+
+        <button type="button" class="nav-item" data-view="adjuster" onclick="Router.go('adjuster')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span class="nav-label">Smart Grade Adjuster</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="ranking" onclick="Router.go('ranking')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span class="nav-label">Ranking Kelas</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="analytics" onclick="Router.go('analytics')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7"/><rect x="12" y="6" width="3" height="11"/><rect x="17" y="13" width="3" height="4"/></svg>
+          <span class="nav-label">Analisis Nilai</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="history" onclick="Router.go('history')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="nav-label">Riwayat Perubahan</span>
+        </button>
+
+        <div class="sidebar-section-title px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sistem</div>
+
+        <button type="button" class="nav-item" data-view="settings" onclick="Router.go('settings')">
+          <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label">Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-white/10 bg-[#080D1E]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded bg-blue-600/20 border border-blue-500/40 text-blue-300 flex items-center justify-center font-semibold text-xs flex-shrink-0" id="sidebar-avatar">GR</div>
+          <div class="user-meta min-w-0">
+            <div class="text-xs font-semibold text-white truncate" id="sidebar-teacher-name">Guru Mata Pelajaran</div>
+            <div class="text-[11px] text-slate-400 truncate" id="sidebar-school-name">SMA Terpadu Al-Mu'min</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =========================================================
+         MAIN CONTENT WRAPPER
+         ========================================================= -->
+    <div id="main-wrapper" class="main-wrapper">
+      <header class="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="UI.toggleMobileSidebar(true)" class="lg:hidden p-1.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Buka menu">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-sm lg:text-base font-bold text-[#172033] truncate">Dashboard</h1>
+            <p id="page-subtitle" class="text-[11px] text-slate-500 truncate">Ringkasan statistik dan performa akademik kelas</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span id="demo-badge-header" class="hidden sm:inline-flex badge badge-gold">Data Demo</span>
+          <span id="autosave-indicator" class="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-500 px-2.5 py-1 rounded bg-slate-50 border border-slate-200">
+            <span class="w-2 h-2 rounded-full bg-green-500"></span>
+            Tersimpan Lokal
+          </span>
+          <button type="button" onclick="ImportExport.printReport()" class="btn btn-outline btn-sm" title="Cetak atau Simpan PDF">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span class="hidden sm:inline">Cetak / PDF</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Demo Data Notice Strip -->
+      <div id="demo-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span><strong>Mode Data Demo:</strong> 24 siswa saat ini adalah data simulasi bawaan, <em>bukan data siswa resmi</em>.</span>
+        </div>
+        <button type="button" onclick="App.promptClearDemoData()" class="btn btn-sm bg-amber-600 text-white hover:bg-amber-700">Mulai dengan Data Kosong</button>
+      </div>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-4 lg:p-5 bg-light-grid">
+        <div class="max-w-7xl mx-auto space-y-5">
+
+          <!-- =====================================================
+               VIEW 1: DASHBOARD
+               ===================================================== -->
+          <section id="view-dashboard" class="view-section active space-y-5">
+            <!-- Institutional Metadata Strip -->
+            <div class="panel border-l-4 border-l-[#F5C542] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-sm text-[#172033]" id="dash-school-title">SMA Terpadu Al-Mu'min</span>
+                  <span class="badge badge-slate" id="dash-academic-year">2025/2026 • Ganjil</span>
+                  <span class="badge badge-blue" id="dash-kkm-badge">KKM: 75</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1" id="dash-subject-meta">Mata Pelajaran: Matematika Wajib • Kelas: XII IPA 1 • Pengampu: Guru Mata Pelajaran</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="Router.go('adjuster')" class="btn btn-navy btn-sm">Buka Smart Adjuster</button>
+                <button type="button" onclick="Router.go('input-scores')" class="btn btn-outline btn-sm">Input Nilai Asli</button>
+              </div>
+            </div>
+
+            <!-- Unified 6-Column KPI Metric Ledger -->
+            <div class="metric-ledger">
+              <div class="metric-cell">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Siswa</div>
+                <div class="mt-1 text-2xl font-bold text-[#172033] num" id="stat-total-students">0</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 num" id="stat-scored-students">0 memiliki nilai</div>
+              </div>
+              <div class="metric-cell">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Rata-rata Asli</div>
+                <div class="mt-1 text-2xl font-bold text-[#172033] num" id="stat-avg-orig">-</div>
+                <div class="mt-0.5 text-[11px] text-slate-500">Skor mentah</div>
+              </div>
+              <div class="metric-cell bg-blue-50/35">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-blue-700">Rata-rata Simulasi</div>
+                <div class="mt-1 text-2xl font-bold text-blue-700 num" id="stat-avg-adj">-</div>
+                <div class="mt-0.5 text-[11px] font-medium num" id="stat-avg-diff">Selisih: -</div>
+              </div>
+              <div class="metric-cell">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Nilai Tertinggi</div>
+                <div class="mt-1 text-2xl font-bold text-amber-600 num" id="stat-max-score">-</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 num" id="stat-max-adj">Simulasi: -</div>
+              </div>
+              <div class="metric-cell">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Nilai Terendah</div>
+                <div class="mt-1 text-2xl font-bold text-rose-600 num" id="stat-min-score">-</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 num" id="stat-min-adj">Simulasi: -</div>
+              </div>
+              <div class="metric-cell bg-green-50/35">
+                <div class="text-[11px] font-semibold uppercase tracking-wide text-green-700">Mencapai KKM</div>
+                <div class="mt-1 text-2xl font-bold text-green-700 num" id="stat-kkm-pass">0</div>
+                <div class="mt-0.5 text-[11px] text-slate-500 num" id="stat-kkm-rate">Asli: 0% • Sim: 0%</div>
+              </div>
+            </div>
+
+            <!-- 4 Dashboard Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="panel p-4">
+                <div class="mb-2.5 border-b border-slate-100 pb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033]">Distribusi Nilai Asli</h3>
+                  <p class="text-[11px] text-slate-500">Sebaran frekuensi berdasarkan rentang nilai mentah</p>
+                </div>
+                <div class="chart-wrap"><canvas id="chart-dash-orig"></canvas></div>
+              </div>
+
+              <div class="panel p-4">
+                <div class="mb-2.5 border-b border-slate-100 pb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033]">Distribusi Nilai Hasil Penyesuaian</h3>
+                  <p class="text-[11px] text-slate-500">Sebaran frekuensi berdasarkan simulasi aktif</p>
+                </div>
+                <div class="chart-wrap"><canvas id="chart-dash-adj"></canvas></div>
+              </div>
+
+              <div class="panel p-4">
+                <div class="mb-2.5 border-b border-slate-100 pb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033]">Perbandingan Sebelum & Sesudah</h3>
+                  <p class="text-[11px] text-slate-500">Kurva perubahan nilai asli vs simulasi per siswa</p>
+                </div>
+                <div class="chart-wrap"><canvas id="chart-dash-compare"></canvas></div>
+              </div>
+
+              <div class="panel p-4">
+                <div class="mb-2.5 border-b border-slate-100 pb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033]">Komposisi Kategori Nilai</h3>
+                  <p class="text-[11px] text-slate-500">Proporsi predikat nilai simulasi aktif</p>
+                </div>
+                <div class="chart-wrap"><canvas id="chart-dash-category"></canvas></div>
+              </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="panel lg:col-span-2 overflow-hidden">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="text-sm font-bold text-[#172033]">5 Siswa dengan Nilai Tertinggi</h3>
+                    <p class="text-xs text-slate-500">Berdasarkan hasil simulasi aktif (dengan pembanding nilai asli)</p>
+                  </div>
+                  <button type="button" onclick="Router.go('ranking')" class="btn btn-outline btn-sm">Lihat Semua Ranking</button>
+                </div>
+                <div class="table-container">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Rank</th>
+                        <th>NIS</th>
+                        <th>Nama Siswa</th>
+                        <th>Kelas</th>
+                        <th class="num text-right">Asli</th>
+                        <th class="num text-right">Simulasi</th>
+                        <th class="num text-right">Selisih</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dash-top5-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div class="panel p-4">
+                  <h3 class="text-sm font-bold text-[#172033] mb-2">Ringkasan Kondisi Kelas</h3>
+                  <div id="dash-class-summary" class="text-xs text-slate-600 space-y-2 leading-relaxed"></div>
+                </div>
+                <div class="panel p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-bold text-[#172033]">Aktivitas Pengolahan Terakhir</h3>
+                    <button type="button" onclick="Router.go('history')" class="text-xs text-blue-600 hover:underline font-medium">Semua</button>
+                  </div>
+                  <div id="dash-recent-activity" class="space-y-2 text-xs"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 2: DATA SISWA
+               ===================================================== -->
+          <section id="view-students" class="view-section space-y-4">
+            <div class="panel">
+              <div class="panel-header">
+                <div class="flex flex-wrap items-center gap-2 flex-1">
+                  <div class="relative flex-1 min-w-[200px] max-w-xs">
+                    <input type="text" id="student-search" class="form-input pl-8" placeholder="Cari nama atau NIS..." oninput="StudentsView.render()" />
+                    <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  </div>
+                  <select id="student-class-filter" class="form-select w-auto min-w-[140px]" onchange="StudentsView.render()">
+                    <option value="">Semua Kelas</option>
+                  </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="ImportExport.openImportModal()" class="btn btn-outline btn-sm">Import CSV/XLSX</button>
+                  <button type="button" onclick="ImportExport.exportStudents('csv')" class="btn btn-outline btn-sm">Export CSV</button>
+                  <button type="button" onclick="ImportExport.exportStudents('xlsx')" class="btn btn-outline btn-sm">Export XLSX</button>
+                  <button type="button" onclick="StudentsView.openFormModal()" class="btn btn-primary btn-sm">+ Tambah Siswa</button>
+                </div>
+              </div>
+
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="w-12">No</th>
+                      <th class="sortable" onclick="StudentsView.toggleSort('nis')">NIS <span class="sort-ind" data-col="nis"></span></th>
+                      <th class="sortable" onclick="StudentsView.toggleSort('name')">Nama Siswa <span class="sort-ind" data-col="name"></span></th>
+                      <th class="sortable" onclick="StudentsView.toggleSort('className')">Kelas <span class="sort-ind" data-col="className"></span></th>
+                      <th>JK</th>
+                      <th class="sortable num text-right" onclick="StudentsView.toggleSort('originalScore')">Nilai Asli <span class="sort-ind" data-col="originalScore"></span></th>
+                      <th>Status KKM</th>
+                      <th class="text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="students-table-body"></tbody>
+                </table>
+              </div>
+
+              <div class="px-4 py-2.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <div id="students-pagination-info">Menampilkan 0 siswa</div>
+                <div class="flex items-center gap-2">
+                  <select id="students-per-page" class="form-select py-1 text-xs w-auto" onchange="StudentsView.changePerPage()">
+                    <option value="10">10 / halaman</option>
+                    <option value="25" selected>25 / halaman</option>
+                    <option value="50">50 / halaman</option>
+                    <option value="100">100 / halaman</option>
+                  </select>
+                  <div class="flex items-center gap-1" id="students-pagination-btns"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 3: INPUT NILAI
+               ===================================================== -->
+          <section id="view-input-scores" class="view-section space-y-4">
+            <div class="panel p-3.5 bg-blue-50/60 border-blue-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-blue-950 space-y-0.5">
+                <div class="font-semibold">Pengelolaan Nilai Asli (Original Scores)</div>
+                <div>Rentang valid <strong>0–100</strong>. Kolom kosong disimpan sebagai <em>belum dinilai</em>. Tekan <strong>Enter</strong> atau <strong>Panah Atas/Bawah</strong> untuk berpindah baris dengan cepat.</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="InputScoresView.openPasteModal()" class="btn btn-outline btn-sm bg-white">Paste dari Excel</button>
+                <button type="button" onclick="InputScoresView.confirmReset()" class="btn btn-outline btn-sm bg-white text-rose-700 border-rose-200 hover:bg-rose-50">Reset Input</button>
+                <button type="button" id="btn-save-scores" onclick="InputScoresView.saveAll()" class="btn btn-primary btn-sm">Simpan Nilai Asli</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="text" id="input-score-search" class="form-input w-56" placeholder="Filter nama / NIS..." oninput="InputScoresView.render()" />
+                  <select id="input-score-class" class="form-select w-auto" onchange="InputScoresView.render()">
+                    <option value="">Semua Kelas</option>
+                  </select>
+                </div>
+                <div id="input-unsaved-badge" class="hidden badge badge-warning">Ada perubahan belum disimpan</div>
+              </div>
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="w-12">No</th>
+                      <th>NIS</th>
+                      <th>Nama Siswa</th>
+                      <th>Kelas</th>
+                      <th class="w-44">Input Nilai Asli (0–100)</th>
+                      <th>Validasi</th>
+                      <th class="num text-right">Simulasi Aktif</th>
+                    </tr>
+                  </thead>
+                  <tbody id="input-scores-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 4: SMART GRADE ADJUSTER (CORE FEATURE)
+               ===================================================== -->
+          <section id="view-adjuster" class="view-section space-y-4">
+            <div class="panel p-3 bg-slate-900 text-slate-200 border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="badge badge-gold">MODE SIMULASI</span>
+                <span>Nilai asli siswa <strong>dilindungi</strong> dan tidak pernah diubah oleh alat ini. Hasil di bawah adalah <strong>simulasi proporsional</strong>, bukan nilai resmi.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="adj-sync-badge" class="badge badge-slate">Tersinkron</span>
+                <span class="text-slate-400 num" id="adj-source-range">Rentang Asli: -</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+              <!-- Left Panel: Parameters Form -->
+              <div class="panel xl:col-span-4 p-4 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                  <div>
+                    <h2 class="text-sm font-bold text-[#172033]">Parameter Penyesuaian</h2>
+                    <p class="text-[11px] text-slate-500">Atur KKM, target rentang, dan metode</p>
+                  </div>
+                  <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
+                    <input type="checkbox" id="adj-realtime" checked class="rounded border-slate-300 text-blue-600" onchange="AdjusterView.onParamChange()" />
+                    Real-time
+                  </label>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Perhitungan</label>
+                  <select id="adj-method" class="form-select" onchange="AdjusterView.onMethodChange()">
+                    <option value="linear_minmax">Linear Min-Max (Proporsional)</option>
+                    <option value="constant_add">Tambah Konstan (+ Delta)</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">KKM</label>
+                    <input type="number" id="adj-kkm" class="form-input num" min="0" max="100" step="0.5" value="75" oninput="AdjusterView.onParamChange()" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1 text-xs font-semibold text-slate-700 mb-1">
+                      Batas Bawah
+                      <span class="tooltip-wrap text-slate-400 cursor-help">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <span class="tooltip-text">Jika hasil transformasi di bawah nilai ini, nilai akan dinaikkan ke Batas Bawah (dapat menimbulkan nilai seri / mengubah ranking).</span>
+                      </span>
+                    </label>
+                    <input type="number" id="adj-lower-bound" class="form-input num" min="0" max="100" step="0.5" value="75" oninput="AdjusterView.onParamChange()" />
+                  </div>
+                </div>
+
+                <div id="adj-linear-fields" class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Target Terendah</label>
+                    <input type="number" id="adj-target-min" class="form-input num" min="0" max="100" step="0.5" value="75" oninput="AdjusterView.onParamChange()" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Target Tertinggi</label>
+                    <input type="number" id="adj-target-max" class="form-input num" min="0" max="100" step="0.5" value="95" oninput="AdjusterView.onParamChange()" />
+                  </div>
+                </div>
+
+                <div id="adj-constant-fields" class="hidden">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nilai Tambahan Konstan (-100 s.d. +100)</label>
+                  <input type="number" id="adj-constant-delta" class="form-input num" min="-100" max="100" step="0.5" value="10" oninput="AdjusterView.onParamChange()" />
+                  <p class="text-[11px] text-slate-500 mt-1">Hasil dibatasi maksimal 100 dan minimal sesuai Batas Bawah.</p>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Pembulatan Penyajian</label>
+                  <select id="adj-rounding" class="form-select" onchange="AdjusterView.onParamChange()">
+                    <option value="0" selected>0 Desimal (Bilangan Bulat)</option>
+                    <option value="1">1 Desimal (contoh: 85.5)</option>
+                    <option value="2">2 Desimal (contoh: 85.50)</option>
+                  </select>
+                  <p class="text-[11px] text-slate-500 mt-1">Presisi desimal penuh dipertahankan selama perhitungan; pembulatan hanya diterapkan saat penyajian hasil.</p>
+                </div>
+
+                <div id="adj-error-box" class="hidden p-2.5 rounded bg-rose-50 border border-rose-200 text-xs text-rose-800"></div>
+                <div id="adj-warning-box" class="hidden p-2.5 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900"></div>
+
+                <div class="p-2.5 rounded bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+                  <div class="font-semibold text-slate-700">Rumus Aktif:</div>
+                  <div id="adj-formula-desc" class="font-mono text-[10.5px] text-slate-700 break-words"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button type="button" onclick="AdjusterView.previewNow()" class="btn btn-outline btn-sm col-span-2">Preview Penyesuaian</button>
+                  <button type="button" onclick="AdjusterView.applySimulation()" class="btn btn-primary btn-sm">Terapkan ke Simulasi</button>
+                  <button type="button" onclick="AdjusterView.openSaveScenarioModal()" class="btn btn-gold btn-sm">Simpan Skenario</button>
+                  <button type="button" onclick="AdjusterView.confirmReset()" class="btn btn-outline btn-sm">Reset</button>
+                  <button type="button" onclick="ImportExport.openExportModal()" class="btn btn-navy btn-sm">Export Hasil</button>
+                </div>
+              </div>
+
+              <!-- Right Panel: Live Preview Comparison Table -->
+              <div class="panel xl:col-span-8 overflow-hidden">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="text-sm font-bold text-[#172033]">Preview Perbandingan Nilai</h2>
+                    <p class="text-xs text-slate-500" id="adj-preview-summary">Menampilkan perbandingan nilai asli vs simulasi</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <select id="adj-class-filter" class="form-select py-1 text-xs w-auto" onchange="AdjusterView.renderPreviewTable()">
+                      <option value="">Semua Kelas</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-200 bg-slate-50/70 divide-x divide-slate-200 text-xs">
+                  <div class="p-2.5">
+                    <div class="text-slate-500">Rata-rata Asli</div>
+                    <div class="font-bold text-sm text-[#172033] num" id="adj-kpi-avg-orig">-</div>
+                  </div>
+                  <div class="p-2.5">
+                    <div class="text-slate-500">Rata-rata Simulasi</div>
+                    <div class="font-bold text-sm text-blue-700 num" id="adj-kpi-avg-new">-</div>
+                  </div>
+                  <div class="p-2.5">
+                    <div class="text-slate-500">Ketuntasan Asli</div>
+                    <div class="font-bold text-sm text-[#172033] num" id="adj-kpi-pass-orig">-</div>
+                  </div>
+                  <div class="p-2.5">
+                    <div class="text-slate-500">Ketuntasan Simulasi</div>
+                    <div class="font-bold text-sm text-green-700 num" id="adj-kpi-pass-new">-</div>
+                  </div>
+                </div>
+
+                <div class="table-container max-h-[600px] overflow-y-auto">
+                  <table class="data-table">
+                    <thead class="sticky top-0 z-10">
+                      <tr>
+                        <th class="w-10">No</th>
+                        <th>Nama Siswa</th>
+                        <th class="num text-right">Asli</th>
+                        <th class="num text-right">Simulasi</th>
+                        <th class="num text-right">Selisih</th>
+                        <th class="num text-center">Rank Asli</th>
+                        <th class="num text-center">Rank Sim</th>
+                        <th class="text-center">Δ Rank</th>
+                        <th>Status KKM</th>
+                      </tr>
+                    </thead>
+                    <tbody id="adj-preview-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 5: RANKING KELAS
+               ===================================================== -->
+          <section id="view-ranking" class="view-section space-y-4">
+            <div id="ranking-change-alert" class="hidden panel p-3 bg-amber-50 border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <div id="ranking-change-alert-text"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex rounded border border-slate-300 p-0.5 bg-slate-100">
+                    <button type="button" id="rank-tab-sim" onclick="RankingView.setMode('adjusted')" class="px-3 py-1 text-xs font-semibold rounded-sm bg-white text-blue-700 shadow-sm">Ranking Simulasi</button>
+                    <button type="button" id="rank-tab-orig" onclick="RankingView.setMode('original')" class="px-3 py-1 text-xs font-medium rounded-sm text-slate-600 hover:text-slate-900">Ranking Nilai Asli</button>
+                  </div>
+                  <select id="ranking-class-filter" class="form-select py-1 text-xs w-auto" onchange="RankingView.render()">
+                    <option value="">Semua Kelas</option>
+                  </select>
+                  <input type="text" id="ranking-search" class="form-input py-1 text-xs w-48" placeholder="Cari siswa..." oninput="RankingView.render()" />
+                </div>
+                <div class="text-xs text-slate-500">Metode: <strong>Competition Ranking (1, 2, 2, 4) per Kelas</strong></div>
+              </div>
+
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="num text-center w-20">Peringkat</th>
+                      <th>NIS</th>
+                      <th>Nama Siswa</th>
+                      <th>Kelas</th>
+                      <th class="num text-right">Nilai Asli</th>
+                      <th class="num text-right">Nilai Simulasi</th>
+                      <th class="num text-center">Rank Asli → Sim</th>
+                      <th class="text-center">Perubahan</th>
+                      <th>Status KKM</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ranking-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 6: ANALISIS NILAI
+               ===================================================== -->
+          <section id="view-analytics" class="view-section space-y-4">
+            <div class="panel overflow-hidden">
+              <div class="panel-header">
+                <div>
+                  <h2 class="text-sm font-bold text-[#172033]">Statistik Deskriptif Akademik</h2>
+                  <p class="text-xs text-slate-500">Perbandingan parameter statistik nilai asli dan hasil simulasi aktif</p>
+                </div>
+                <span class="badge badge-blue" id="analytics-sample-size">N = 0 siswa</span>
+              </div>
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Metrik Statistik</th>
+                      <th class="num text-right">Nilai Asli</th>
+                      <th class="num text-right">Nilai Simulasi</th>
+                      <th class="num text-right">Perubahan</th>
+                      <th>Interpretasi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="analytics-stats-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="panel p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033] mb-0.5">1. Histogram Distribusi Nilai</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Frekuensi siswa pada interval skor 0–100</p>
+                <div class="chart-wrap"><canvas id="chart-an-hist"></canvas></div>
+              </div>
+              <div class="panel p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033] mb-0.5">2. Bar Chart Perbandingan Nilai Siswa</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Perbandingan langsung skor asli dan simulasi</p>
+                <div class="chart-wrap"><canvas id="chart-an-bar"></canvas></div>
+              </div>
+              <div class="panel p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033] mb-0.5">3. Status Ketuntasan KKM</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Proporsi siswa tuntas vs belum tuntas (Simulasi)</p>
+                <div class="chart-wrap"><canvas id="chart-an-kkm"></canvas></div>
+              </div>
+              <div class="panel p-4">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-[#172033] mb-0.5">4. Distribusi Kategori Sebelum & Sesudah</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Pergeseran predikat berdasarkan kategori nilai aktif</p>
+                <div class="chart-wrap"><canvas id="chart-an-cat-comp"></canvas></div>
+              </div>
+            </div>
+
+            <div class="panel overflow-hidden">
+              <div class="panel-header">
+                <div>
+                  <h3 class="text-sm font-bold text-[#172033]">Rincian Kategori Nilai</h3>
+                  <p class="text-xs text-slate-500">Rentang kategori dapat disesuaikan pada halaman Pengaturan</p>
+                </div>
+                <button type="button" onclick="Router.go('settings')" class="btn btn-outline btn-sm">Ubah Kategori</button>
+              </div>
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Kategori / Predikat</th>
+                      <th class="num">Rentang Nilai</th>
+                      <th class="num text-right">Jumlah (Asli)</th>
+                      <th class="num text-right">% (Asli)</th>
+                      <th class="num text-right">Jumlah (Simulasi)</th>
+                      <th class="num text-right">% (Simulasi)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="analytics-cat-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 7: RIWAYAT PERUBAHAN
+               ===================================================== -->
+          <section id="view-history" class="view-section space-y-4">
+            <div class="panel p-3 bg-blue-50/60 border-blue-200 text-xs text-blue-950 flex flex-wrap items-center justify-between gap-2">
+              <span>Seluruh riwayat yang tersimpan di sini adalah <strong>skenario simulasi penyesuaian nilai</strong>, bukan pengubahan nilai resmi.</span>
+              <button type="button" id="btn-compare-scenarios" onclick="HistoryView.openCompareModal()" class="btn btn-primary btn-sm" disabled>Bandingkan 2 Skenario Terpilih</button>
+            </div>
+
+            <div class="panel overflow-hidden">
+              <div class="panel-header">
+                <div>
+                  <h2 class="text-sm font-bold text-[#172033]">Daftar Skenario Simulasi Tersimpan</h2>
+                  <p class="text-xs text-slate-500">Pilih 2 skenario dengan kotak centang untuk membandingkan hasilnya</p>
+                </div>
+                <span class="badge badge-slate" id="history-count-badge">0 Skenario</span>
+              </div>
+              <div class="table-container">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="w-10 text-center">Pilih</th>
+                      <th>Tanggal & Waktu</th>
+                      <th>Nama Skenario</th>
+                      <th class="num text-center">Siswa</th>
+                      <th>Parameter</th>
+                      <th class="num text-right">Rata² Asli</th>
+                      <th class="num text-right">Rata² Sim</th>
+                      <th>Status</th>
+                      <th class="text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="history-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- =====================================================
+               VIEW 8: PENGATURAN
+               ===================================================== -->
+          <section id="view-settings" class="view-section space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <form id="settings-form" class="panel p-4 space-y-4" onsubmit="SettingsView.saveGeneral(event)">
+                <div class="border-b border-slate-200 pb-2.5">
+                  <h2 class="text-sm font-bold text-[#172033]">Identitas Institusi & Akademik</h2>
+                  <p class="text-xs text-slate-500">Semua informasi dapat diedit sesuai kebutuhan sekolah Anda</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Sekolah / Institusi</label>
+                    <input type="text" id="set-school-name" class="form-input" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Guru / Operator</label>
+                    <input type="text" id="set-teacher-name" class="form-input" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
+                    <input type="text" id="set-subject" class="form-input" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas Default</label>
+                    <input type="text" id="set-class-name" class="form-input" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Semester</label>
+                    <select id="set-semester" class="form-select">
+                      <option value="Ganjil">Ganjil</option>
+                      <option value="Genap">Genap</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Pelajaran</label>
+                    <input type="text" id="set-academic-year" class="form-input" placeholder="2025/2026" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">KKM Default</label>
+                    <input type="number" id="set-default-kkm" class="form-input num" min="0" max="100" step="0.5" required />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Format Pembulatan Default</label>
+                    <select id="set-default-rounding" class="form-select">
+                      <option value="0">0 Desimal (Bilangan Bulat)</option>
+                      <option value="1">1 Desimal</option>
+                      <option value="2">2 Desimal</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="pt-2 flex justify-end">
+                  <button type="submit" class="btn btn-primary btn-sm">Simpan Pengaturan Umum</button>
+                </div>
+              </form>
+
+              <div class="panel p-4 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                  <div>
+                    <h2 class="text-sm font-bold text-[#172033]">Pengaturan Kategori Nilai</h2>
+                    <p class="text-xs text-slate-500">Pastikan rentang tidak tumpang tindih dan mencakup 0–100</p>
+                  </div>
+                  <button type="button" onclick="SettingsView.addCategoryRow()" class="btn btn-outline btn-sm">+ Kategori</button>
+                </div>
+                <div class="grid grid-cols-12 gap-2 px-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div class="col-span-4">Label Predikat</div>
+                  <div class="col-span-3">Min</div>
+                  <div class="col-span-3">Max</div>
+                  <div class="col-span-2 text-center">Warna / Hapus</div>
+                </div>
+                <div id="categories-editor" class="space-y-2"></div>
+                <div id="categories-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded"></div>
+                <div class="flex flex-wrap justify-between gap-2 pt-2">
+                  <button type="button" onclick="SettingsView.resetCategories()" class="btn btn-outline btn-sm">Reset Default</button>
+                  <button type="button" onclick="SettingsView.saveCategories()" class="btn btn-primary btn-sm">Simpan Kategori</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel p-4 space-y-4">
+              <div class="border-b border-slate-200 pb-2.5">
+                <h2 class="text-sm font-bold text-[#172033]">Integrasi Backend Google Apps Script (Google Sheets)</h2>
+                <p class="text-xs text-slate-500">Hubungkan EduGrade dengan Google Sheets melalui Web App URL untuk pencadangan dan sinkronisasi cloud</p>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-8">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">URL Web App Google Apps Script</label>
+                  <input type="url" id="set-gas-url" class="form-input font-mono text-xs" placeholder="https://script.google.com/macros/s/.../exec" oninput="GasSync.saveUrl(this.value)" />
+                </div>
+                <div class="lg:col-span-4 flex flex-wrap gap-2">
+                  <button type="button" id="btn-gas-test" onclick="GasSync.testConnection()" class="btn btn-outline btn-sm flex-1">Uji Koneksi</button>
+                  <button type="button" id="btn-gas-push" onclick="GasSync.pushData()" class="btn btn-primary btn-sm flex-1">Kirim ke Sheets</button>
+                  <button type="button" id="btn-gas-pull" onclick="GasSync.pullData()" class="btn btn-navy btn-sm flex-1">Tarik dari Sheets</button>
+                </div>
+              </div>
+              <div id="gas-status-box" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded p-2.5">
+                Status: Belum terhubung. Tempel URL deployment Web App dari Google Apps Script Anda untuk mengaktifkan sinkronisasi.
+              </div>
+            </div>
+
+            <!-- GitHub & Vercel Cloud Integration Panel -->
+            <div class="panel p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                <div>
+                  <h2 class="text-sm font-bold text-[#172033]">Integrasi GitHub & Deployment Online Vercel</h2>
+                  <p class="text-xs text-slate-500">Simpan database JSON langsung ke repositori GitHub & publikasikan aplikasi secara online ke Vercel</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="CloudDeploy.openDeployGuide()" class="btn btn-navy btn-sm">Panduan Deploy Vercel</button>
+                  <button type="button" onclick="CloudDeploy.downloadBundle()" class="btn btn-gold btn-sm">Unduh Paket Deploy</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Owner / Username GitHub</label>
+                  <input type="text" id="set-gh-owner" class="form-input text-xs" placeholder="contoh: ahmadfauzi" oninput="GitHubSync.saveConfig()" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Repositori</label>
+                  <input type="text" id="set-gh-repo" class="form-input text-xs" placeholder="contoh: edugrade-app" oninput="GitHubSync.saveConfig()" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Branch & Path File Data</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <input type="text" id="set-gh-branch" class="form-input text-xs" value="main" placeholder="main" oninput="GitHubSync.saveConfig()" />
+                    <input type="text" id="set-gh-path" class="form-input font-mono text-xs" value="data/edugrade-db.json" placeholder="data/db.json" oninput="GitHubSync.saveConfig()" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub Personal Access Token</label>
+                  <input type="password" id="set-gh-token" class="form-input font-mono text-xs" placeholder="ghp_xxxxxxxxxxxx" oninput="GitHubSync.saveConfig()" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-6">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">URL Aplikasi Online (Vercel Production URL)</label>
+                  <div class="flex gap-2">
+                    <input type="url" id="set-vercel-url" class="form-input font-mono text-xs" placeholder="https://edugrade-anda.vercel.app" oninput="GitHubSync.saveConfig()" />
+                    <button type="button" onclick="CloudDeploy.openLiveUrl()" class="btn btn-outline btn-sm">Buka Live</button>
+                  </div>
+                </div>
+                <div class="lg:col-span-6 flex flex-wrap gap-2">
+                  <button type="button" id="btn-gh-test" onclick="GitHubSync.testConnection()" class="btn btn-outline btn-sm flex-1">Uji Repo GitHub</button>
+                  <button type="button" id="btn-gh-push" onclick="GitHubSync.pushData()" class="btn btn-primary btn-sm flex-1">Push ke GitHub</button>
+                  <button type="button" id="btn-gh-pull" onclick="GitHubSync.pullData()" class="btn btn-navy btn-sm flex-1">Pull dari GitHub</button>
+                </div>
+              </div>
+
+              <div id="gh-status-box" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded p-2.5">
+                Status GitHub: Masukkan Owner, Nama Repo, dan Personal Access Token (izin <code>repo</code> / <code>Contents: Read & Write</code>) untuk menyinkronkan data lintas perangkat setelah aplikasi online di Vercel.
+              </div>
+            </div>
+
+            <div class="panel p-4 space-y-4">
+              <div class="border-b border-slate-200 pb-2.5">
+                <h2 class="text-sm font-bold text-[#172033]">Penyimpanan Lokal, Backup & Manajemen Data</h2>
+                <p class="text-xs text-slate-500">Kelola cadangan data JSON dan status data lokal pada browser ini</p>
+              </div>
+
+              <div class="p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                <div class="font-semibold">Pemberitahuan Penyimpanan Lokal (LocalStorage)</div>
+                <p>Data EduGrade disimpan secara otomatis hanya pada <strong>browser dan perangkat yang sedang digunakan</strong>. Aplikasi ini tidak menyediakan autentikasi pengguna maupun sinkronisasi cloud multi-perangkat. Lakukan <strong>Backup JSON</strong> secara berkala sebelum membersihkan cache browser atau berpindah perangkat.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <button type="button" onclick="ImportExport.backupJSON()" class="btn btn-outline justify-start">Backup JSON</button>
+                <label class="btn btn-outline justify-start cursor-pointer">
+                  Restore JSON
+                  <input type="file" id="restore-json-input" accept=".json" class="hidden" onchange="ImportExport.restoreJSON(event)" />
+                </label>
+                <button type="button" onclick="App.promptLoadDemoData()" class="btn btn-outline justify-start">Muat Data Demo (24 Siswa)</button>
+                <button type="button" onclick="App.openDoubleDeleteModal()" class="btn btn-danger justify-start">Hapus Seluruh Data</button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modal-overlay" class="modal-overlay" onclick="if(event.target === this) UI.closeModal()">
+    <div id="modal-box" class="modal-box">
+      <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+        <h3 id="modal-title" class="text-sm font-bold text-[#172033]">Modal</h3>
+        <button type="button" onclick="UI.closeModal()" class="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-200/60" aria-label="Tutup modal">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Print-Friendly Report Container -->
+  <div id="print-report"></div>
+
+  <script>
+    'use strict';
+
+    /* =========================================================
+       1. UTILITIES & SECURITY HELPERS
+       ========================================================= */
+    const Utils = {
+      escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      },
+
+      inlineArg(value) {
+        return JSON.stringify(String(value))
+          .replace(/</g, '\\u003c')
+          .replace(/>/g, '\\u003e')
+          .replace(/&/g, '\\u0026')
+          .replace(/'/g, '\\u0027');
+      },
+
+      uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      },
+
+      parseScore(val) {
+        if (val === null || val === undefined || String(val).trim() === '') return null;
+        const cleaned = String(val).trim().replace(',', '.');
+        const num = Number(cleaned);
+        if (!Number.isFinite(num) || num < 0 || num > 100) return NaN;
+        return num;
+      },
+
+      parseStrictNumber(val) {
+        if (val === null || val === undefined || String(val).trim() === '') return NaN;
+        const num = Number(String(val).trim());
+        return Number.isFinite(num) ? num : NaN;
+      },
+
+      round(num, decimals = 0) {
+        if (num === null || num === undefined || Number.isNaN(num)) return null;
+        const factor = Math.pow(10, decimals);
+        return Math.round((num + Number.EPSILON) * factor) / factor;
+      },
+
+      fmtNum(num, decimals = 0) {
+        if (num === null || num === undefined || Number.isNaN(num)) return '-';
+        return Number(num).toFixed(decimals);
+      },
+
+      fmtDiff(diff, decimals = 0) {
+        if (diff === null || diff === undefined || Number.isNaN(diff)) return '-';
+        const rounded = Utils.round(diff, decimals);
+        const prefix = rounded > 0 ? '+' : '';
+        return `${prefix}${rounded.toFixed(decimals)}`;
+      },
+
+      fmtDate(iso) {
+        if (!iso) return '-';
+        try {
+          return new Intl.DateTimeFormat('id-ID', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          }).format(new Date(iso));
+        } catch {
+          return iso;
+        }
+      },
+
+      downloadFile(content, filename, mimeType) {
+        const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    };
+
+    /* =========================================================
+       2. DEMO DATA GENERATOR (24 STUDENTS)
+       ========================================================= */
+    function createDemoStudents() {
+      const now = new Date().toISOString();
+      const raw = [
+        ['2025001', 'Andi Pratama', 'XII IPA 1', 'L', 92],
+        ['2025002', 'Budi Santoso', 'XII IPA 1', 'L', 85],
+        ['2025003', 'Citra Lestari', 'XII IPA 1', 'P', 80],
+        ['2025004', 'Dewi Anggraini', 'XII IPA 1', 'P', 88],
+        ['2025005', 'Eko Prasetyo', 'XII IPA 1', 'L', 70],
+        ['2025006', 'Fajar Nugroho', 'XII IPA 1', 'L', 64],
+        ['2025007', 'Gita Permata', 'XII IPA 1', 'P', 90],
+        ['2025008', 'Hendra Wijaya', 'XII IPA 1', 'L', 58],
+        ['2025009', 'Indah Kusuma', 'XII IPA 1', 'P', 76],
+        ['2025010', 'Joko Susilo', 'XII IPA 1', 'L', 48],
+        ['2025011', 'Kartika Sari', 'XII IPA 1', 'P', 82],
+        ['2025012', 'Lukman Hakim', 'XII IPA 1', 'L', 68],
+        ['2025013', 'Maya Puspita', 'XII IPA 1', 'P', 74],
+        ['2025014', 'Nanda Saputra', 'XII IPA 1', 'L', 61],
+        ['2025015', 'Olivia Rahmawati', 'XII IPA 1', 'P', 85],
+        ['2025016', 'Putra Mahendra', 'XII IPA 1', 'L', 55],
+        ['2025017', 'Qori Aulia', 'XII IPA 1', 'P', 78],
+        ['2025018', 'Rizky Ramadhan', 'XII IPA 1', 'L', 72],
+        ['2025019', 'Siti Nurhaliza', 'XII IPA 1', 'P', 86],
+        ['2025020', 'Taufik Hidayat', 'XII IPA 1', 'L', 66],
+        ['2025021', 'Umi Kalsum', 'XII IPA 1', 'P', 79],
+        ['2025022', 'Vino Bastian', 'XII IPA 1', 'L', 52],
+        ['2025023', 'Wulan Dari', 'XII IPA 1', 'P', 75],
+        ['2025024', 'Yusuf Maulana', 'XII IPA 1', 'L', 63]
+      ];
+      return raw.map((r, i) => ({
+        id: `demo_std_${i + 1}`,
+        nis: r[0],
+        name: r[1],
+        className: r[2],
+        gender: r[3],
+        originalScore: r[4],
+        createdAt: now,
+        updatedAt: now
+      }));
+    }
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_sb', label: 'Sangat Baik', min: 90, max: 100, color: '#16A34A' },
+      { id: 'cat_b',  label: 'Baik',        min: 80, max: 89.99, color: '#2563EB' },
+      { id: 'cat_c',  label: 'Cukup',       min: 75, max: 79.99, color: '#F59E0B' },
+      { id: 'cat_bt', label: 'Belum Tuntas', min: 0, max: 74.99, color: '#DC2626' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      schoolName: "SMA Terpadu Al-Mu'min",
+      teacherName: 'Ahmad Fauzi, S.Pd.',
+      subject: 'Matematika Wajib',
+      className: 'XII IPA 1',
+      semester: 'Ganjil',
+      academicYear: '2025/2026',
+      defaultKkm: 75,
+      defaultRounding: 0,
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES))
+    };
+
+    const DEFAULT_ADJUSTER_CONFIG = {
+      kkm: 75,
+      targetMin: 75,
+      targetMax: 95,
+      lowerBound: 75,
+      rounding: 0,
+      method: 'linear_minmax',
+      constantDelta: 10
+    };
+
+    /* =========================================================
+       3. LOCAL STORAGE STATE MANAGER
+       ========================================================= */
+    const STORAGE_KEY = 'edugrade_v1_database';
+    const CURRENT_SCHEMA_VERSION = 2;
+
+    const Store = {
+      state: {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        isDemo: true,
+        students: [],
+        scenarios: [],
+        activeConfig: { ...DEFAULT_ADJUSTER_CONFIG },
+        settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+      },
+
+      migrateState(source) {
+        if (!source || typeof source !== 'object' || Array.isArray(source)) {
+          throw new Error('Struktur database tidak valid.');
+        }
+        const migrated = { ...source };
+        let version = Number.isInteger(migrated.schemaVersion) ? migrated.schemaVersion : 1;
+        if (version < 1 || version > CURRENT_SCHEMA_VERSION) {
+          throw new Error(`Versi database ${version} tidak didukung.`);
+        }
+        if (version < 2) {
+          migrated.schemaVersion = 2;
+          migrated.migratedAt = new Date().toISOString();
+          version = 2;
+        }
+        const settings = migrated.settings && typeof migrated.settings === 'object' && !Array.isArray(migrated.settings)
+          ? migrated.settings : {};
+        const categories = Array.isArray(settings.categories) && settings.categories.length
+          ? settings.categories : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        return {
+          schemaVersion: version,
+          isDemo: Boolean(migrated.isDemo),
+          students: Array.isArray(migrated.students) ? migrated.students : [],
+          scenarios: Array.isArray(migrated.scenarios) ? migrated.scenarios : [],
+          activeConfig: { ...DEFAULT_ADJUSTER_CONFIG, ...(migrated.activeConfig || {}) },
+          settings: { ...DEFAULT_SETTINGS, ...settings, categories }
+        };
+      },
+
+      validateBackupData(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Isi backup bukan objek data.');
+        if (!Array.isArray(data.students)) throw new Error('Daftar siswa pada backup tidak valid.');
+        if (!data.settings || typeof data.settings !== 'object' || Array.isArray(data.settings)) throw new Error('Pengaturan backup tidak valid.');
+        const ids = new Set();
+        const nisSet = new Set();
+        data.students.forEach((student, index) => {
+          if (!student || typeof student !== 'object' || Array.isArray(student)) throw new Error(`Data siswa baris ${index + 1} tidak valid.`);
+          const id = String(student.id ?? '').trim();
+          const nis = String(student.nis ?? '').trim();
+          const name = String(student.name ?? '').trim();
+          const className = String(student.className ?? '').trim();
+          const score = student.originalScore;
+          if (!id || !nis || !name || !className) throw new Error(`ID, NIS, nama, atau kelas siswa baris ${index + 1} kosong.`);
+          if (ids.has(id)) throw new Error(`ID siswa duplikat: ${id}.`);
+          if (nisSet.has(nis.toLowerCase())) throw new Error(`NIS duplikat: ${nis}.`);
+          if (!(score === null || score === undefined || (Number.isFinite(Number(score)) && Number(score) >= 0 && Number(score) <= 100))) {
+            throw new Error(`Nilai siswa ${name} harus kosong atau berada pada rentang 0–100.`);
+          }
+          ids.add(id);
+          nisSet.add(nis.toLowerCase());
+        });
+        if (data.scenarios !== undefined && !Array.isArray(data.scenarios)) throw new Error('Riwayat skenario backup tidak valid.');
+        const normalized = this.migrateState(data);
+        const configErrors = GradeEngine.validateConfig(normalized.activeConfig);
+        if (configErrors.length) throw new Error(`Konfigurasi backup tidak valid: ${configErrors.join(' ')}`);
+        const cats = normalized.settings.categories;
+        if (!Array.isArray(cats) || !cats.length) throw new Error('Kategori nilai backup tidak valid.');
+        const sorted = cats.slice().sort((a, b) => Number(a.min) - Number(b.min));
+        let previousMax = -0.01;
+        sorted.forEach((cat, index) => {
+          if (!cat || !String(cat.label || '').trim() || !Number.isFinite(Number(cat.min)) || !Number.isFinite(Number(cat.max)) || Number(cat.min) < 0 || Number(cat.max) > 100 || Number(cat.min) > Number(cat.max)) {
+            throw new Error(`Rentang kategori backup nomor ${index + 1} tidak valid.`);
+          }
+          if (Number(cat.min) > previousMax + 0.0100001) throw new Error(`Terdapat celah rentang kategori sebelum "${cat.label}".`);
+          if (Number(cat.min) <= previousMax) throw new Error(`Rentang kategori "${cat.label}" bertumpang tindih.`);
+          previousMax = Number(cat.max);
+        });
+        if (Number(sorted[0].min) > 0 || Number(sorted[sorted.length - 1].max) < 100) throw new Error('Kategori harus mencakup seluruh rentang nilai 0–100.');
+        return normalized;
+      },
+
+      init() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            this.state = this.migrateState(parsed);
+            if (Number(parsed.schemaVersion || 1) < CURRENT_SCHEMA_VERSION) this.save();
+          } else {
+            this.state = {
+              schemaVersion: CURRENT_SCHEMA_VERSION,
+              isDemo: true,
+              students: createDemoStudents(),
+              scenarios: [],
+              activeConfig: { ...DEFAULT_ADJUSTER_CONFIG },
+              settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+            };
+            this.save();
+          }
+        } catch (err) {
+          console.warn('LocalStorage/database initialization issue:', err);
+          this.state = {
+            schemaVersion: CURRENT_SCHEMA_VERSION,
+            isDemo: true,
+            students: createDemoStudents(),
+            scenarios: [],
+            activeConfig: { ...DEFAULT_ADJUSTER_CONFIG },
+            settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+          };
+          const ind = document.getElementById('autosave-indicator');
+          if (ind) {
+            ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Mode pemulihan — periksa penyimpanan';
+            ind.setAttribute('title', err.message || 'Database lokal tidak dapat dibaca.');
+          }
+        }
+      },
+
+      save() {
+        try {
+          this.state.schemaVersion = CURRENT_SCHEMA_VERSION;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+          const ind = document.getElementById('autosave-indicator');
+          if (ind) {
+            ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-green-500"></span> Tersimpan Lokal';
+            ind.removeAttribute('title');
+          }
+          return true;
+        } catch (err) {
+          console.warn('Could not save to LocalStorage:', err);
+          const ind = document.getElementById('autosave-indicator');
+          if (ind) {
+            ind.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> Gagal menyimpan';
+            ind.setAttribute('title', err.message || 'Penyimpanan lokal gagal.');
+          }
+          return false;
+        }
+      }
+    };
+
+    /* =========================================================
+       4. GRADE ENGINE
+       ========================================================= */
+    const GradeEngine = {
+      computeCompetitionRanks(items, scoreKey) {
+        const valid = items
+          .filter(item => item[scoreKey] !== null && item[scoreKey] !== undefined && !Number.isNaN(item[scoreKey]))
+          .slice()
+          .sort((a, b) => b[scoreKey] - a[scoreKey]);
+
+        const rankMap = new Map();
+        let currentRank = 1;
+        for (let i = 0; i < valid.length; i++) {
+          if (i > 0 && valid[i][scoreKey] < valid[i - 1][scoreKey]) {
+            currentRank = i + 1;
+          }
+          rankMap.set(valid[i].studentId, currentRank);
+        }
+        return rankMap;
+      },
+
+      validateConfig(cfg) {
+        const errors = [];
+        if (Number.isNaN(cfg.kkm) || cfg.kkm < 0 || cfg.kkm > 100) errors.push('KKM harus diisi angka valid antara 0 dan 100.');
+        if (Number.isNaN(cfg.lowerBound) || cfg.lowerBound < 0 || cfg.lowerBound > 100) errors.push('Batas Bawah harus diisi angka valid antara 0 dan 100.');
+        if (cfg.method === 'linear_minmax') {
+          if (Number.isNaN(cfg.targetMin) || cfg.targetMin < 0 || cfg.targetMin > 100) errors.push('Target Terendah harus diisi angka valid antara 0 dan 100.');
+          if (Number.isNaN(cfg.targetMax) || cfg.targetMax < 0 || cfg.targetMax > 100) errors.push('Target Tertinggi harus diisi angka valid antara 0 dan 100.');
+          if (!Number.isNaN(cfg.targetMin) && !Number.isNaN(cfg.targetMax) && cfg.targetMin > cfg.targetMax) {
+            errors.push('Target Nilai Terendah tidak boleh lebih besar dari Target Nilai Tertinggi.');
+          }
+        } else if (cfg.method === 'constant_add') {
+          if (Number.isNaN(cfg.constantDelta) || cfg.constantDelta < -100 || cfg.constantDelta > 100) {
+            errors.push('Nilai Tambahan Konstan harus diisi angka valid antara -100 dan +100.');
+          }
+        }
+        return errors;
+      },
+
+      simulate(students, config) {
+        const errors = this.validateConfig(config);
+        const warnings = [];
+        const scoredStudents = students.filter(s => s.originalScore !== null && !Number.isNaN(s.originalScore));
+
+        if (errors.length > 0) {
+          return { valid: false, errors, warnings, results: [], meta: {} };
+        }
+
+        if (scoredStudents.length === 0) {
+          return {
+            valid: true,
+            errors: [],
+            warnings: ['Belum ada siswa yang memiliki nilai asli valid.'],
+            results: students.map(s => ({
+              studentId: s.id, nis: s.nis, name: s.name, className: s.className,
+              originalScore: null, rawAdjusted: null, adjustedScore: null,
+              difference: null, originalRank: null, adjustedRank: null,
+              rankChange: null, passedKkmOrig: false, passedKkmAdj: false, clipped: false
+            })),
+            meta: { minOrig: null, maxOrig: null, allEqual: false, clippingCount: 0, rankChangedCount: 0, scoredCount: 0 }
+          };
+        }
+
+        const origScores = scoredStudents.map(s => s.originalScore);
+        const minOrig = Math.min(...origScores);
+        const maxOrig = Math.max(...origScores);
+        const allEqual = (maxOrig === minOrig);
+
+        if (allEqual && config.method === 'linear_minmax') {
+          warnings.push(`Semua siswa memiliki nilai asli yang sama (${minOrig}). Pembagian nol dihindari; seluruh nilai dipetakan ke Target Terendah (${config.targetMin}) dengan memperhatikan Batas Bawah.`);
+        }
+
+        let clippingCount = 0;
+
+        const results = students.map(s => {
+          if (s.originalScore === null || Number.isNaN(s.originalScore)) {
+            return {
+              studentId: s.id, nis: s.nis, name: s.name, className: s.className,
+              originalScore: null, rawAdjusted: null, adjustedScore: null,
+              difference: null, originalRank: null, adjustedRank: null,
+              rankChange: null, passedKkmOrig: false, passedKkmAdj: false, clipped: false
+            };
+          }
+
+          let rawTransformed;
+          if (config.method === 'linear_minmax') {
+            if (allEqual) {
+              rawTransformed = config.targetMin;
+            } else {
+              rawTransformed = config.targetMin + ((s.originalScore - minOrig) / (maxOrig - minOrig)) * (config.targetMax - config.targetMin);
+            }
+          } else {
+            rawTransformed = Math.min(100, Math.max(0, s.originalScore + config.constantDelta));
+          }
+
+          let clipped = false;
+          let rawAfterBound = rawTransformed;
+          if (config.lowerBound > rawTransformed) {
+            rawAfterBound = config.lowerBound;
+            clipped = true;
+            clippingCount++;
+          }
+
+          if (rawAfterBound > 100) rawAfterBound = 100;
+
+          const adjustedScore = Utils.round(rawAfterBound, config.rounding);
+          const difference = Utils.round(adjustedScore - s.originalScore, config.rounding);
+
+          return {
+            studentId: s.id,
+            nis: s.nis,
+            name: s.name,
+            className: s.className,
+            originalScore: s.originalScore,
+            rawAdjusted: rawAfterBound,
+            adjustedScore,
+            difference,
+            originalRank: null,
+            adjustedRank: null,
+            rankChange: null,
+            passedKkmOrig: s.originalScore >= config.kkm,
+            passedKkmAdj: adjustedScore >= config.kkm,
+            clipped
+          };
+        });
+
+        const classGroups = new Map();
+        results.forEach(result => {
+          if (result.originalScore === null) return;
+          const key = String(result.className || '').trim().toLocaleLowerCase('id-ID');
+          if (!classGroups.has(key)) classGroups.set(key, []);
+          classGroups.get(key).push(result);
+        });
+        const rankMapsByClass = new Map();
+        classGroups.forEach((items, key) => {
+          rankMapsByClass.set(key, {
+            original: this.computeCompetitionRanks(items, 'originalScore'),
+            adjusted: this.computeCompetitionRanks(items, 'adjustedScore')
+          });
+        });
+
+        let rankChangedCount = 0;
+        let maxAdj = -Infinity;
+        let minAdj = Infinity;
+
+        results.forEach(r => {
+          if (r.originalScore !== null) {
+            const classKey = String(r.className || '').trim().toLocaleLowerCase('id-ID');
+            const classRanks = rankMapsByClass.get(classKey);
+            r.originalRank = classRanks?.original.get(r.studentId) ?? null;
+            r.adjustedRank = classRanks?.adjusted.get(r.studentId) ?? null;
+            if (r.originalRank !== null && r.adjustedRank !== null) {
+              r.rankChange = r.originalRank - r.adjustedRank;
+              if (r.rankChange !== 0) rankChangedCount++;
+            }
+            if (r.adjustedScore > maxAdj) maxAdj = r.adjustedScore;
+            if (r.adjustedScore < minAdj) minAdj = r.adjustedScore;
+          }
+        });
+
+        if (clippingCount > 0) {
+          warnings.push(`Peringatan Batas Bawah: ${clippingCount} siswa dinaikkan ke Batas Bawah (${config.lowerBound}) karena hasil transformasi lebih rendah. Kondisi ini dapat menghasilkan nilai seri dan mengubah urutan peringkat.`);
+        }
+
+        if (rankChangedCount > 0 && clippingCount === 0) {
+          warnings.push(`Catatan Peringkat: ${rankChangedCount} siswa mengalami perubahan posisi peringkat akibat efek pembulatan (${config.rounding} desimal) yang menimbulkan nilai seri.`);
+        }
+
+        return {
+          valid: true,
+          errors: [],
+          warnings,
+          results,
+          meta: {
+            minOrig,
+            maxOrig,
+            minAdj: minAdj === Infinity ? null : minAdj,
+            maxAdj: maxAdj === -Infinity ? null : maxAdj,
+            allEqual,
+            clippingCount,
+            rankChangedCount,
+            scoredCount: scoredStudents.length
+          }
+        };
+      }
+    };
+
+    /* =========================================================
+       5. STATISTICS ENGINE
+       ========================================================= */
+    const StatsEngine = {
+      compute(values, kkm = 75) {
+        const nums = values.filter(v => v !== null && v !== undefined && !Number.isNaN(v));
+        const n = nums.length;
+        if (n === 0) {
+          return { n: 0, mean: null, median: null, mode: '-', min: null, max: null, range: null, stdDev: null, passCount: 0, passRate: 0 };
+        }
+        const sorted = nums.slice().sort((a, b) => a - b);
+        const sum = nums.reduce((acc, v) => acc + v, 0);
+        const mean = sum / n;
+        const median = n % 2 === 1 ? sorted[Math.floor(n / 2)] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+
+        const freq = new Map();
+        let maxFreq = 0;
+        nums.forEach(v => {
+          const c = (freq.get(v) || 0) + 1;
+          freq.set(v, c);
+          if (c > maxFreq) maxFreq = c;
+        });
+        let mode = 'Tidak ada';
+        if (maxFreq > 1) {
+          const modes = [...freq.entries()].filter(([, c]) => c === maxFreq).map(([v]) => v).sort((a, b) => a - b);
+          mode = modes.length <= 3 ? `${modes.join(', ')} (${maxFreq}x)` : `Multimodal (${modes.length} nilai)`;
+        }
+
+        const min = sorted[0];
+        const max = sorted[n - 1];
+        const range = max - min;
+        const variance = nums.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / n;
+        const stdDev = Math.sqrt(variance);
+        const passCount = nums.filter(v => v >= kkm).length;
+        const passRate = (passCount / n) * 100;
+
+        return { n, mean, median, mode, min, max, range, stdDev, passCount, passRate };
+      },
+
+      getCategory(score, categories) {
+        if (score === null || score === undefined || Number.isNaN(score)) return null;
+        for (const cat of categories) {
+          if (score >= cat.min && score <= cat.max) return cat;
+        }
+        const sorted = categories.slice().sort((a, b) => b.min - a.min);
+        for (const cat of sorted) {
+          if (score >= cat.min) return cat;
+        }
+        return sorted[sorted.length - 1] || null;
+      },
+
+      histogramBuckets(values) {
+        const labels = ['0–49', '50–59', '60–69', '70–74', '75–79', '80–89', '90–100'];
+        const counts = [0, 0, 0, 0, 0, 0, 0];
+        values.forEach(v => {
+          if (v === null || Number.isNaN(v)) return;
+          if (v < 50) counts[0]++;
+          else if (v < 60) counts[1]++;
+          else if (v < 70) counts[2]++;
+          else if (v < 75) counts[3]++;
+          else if (v < 80) counts[4]++;
+          else if (v < 90) counts[5]++;
+          else counts[6]++;
+        });
+        return { labels, counts };
+      }
+    };
+
+    /* =========================================================
+       6. CHART MANAGER
+       ========================================================= */
+    const ChartManager = {
+      instances: {},
+
+      render(canvasId, config) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+
+        if (this.instances[canvasId]) {
+          this.instances[canvasId].destroy();
+          delete this.instances[canvasId];
+        }
+
+        if (typeof window.Chart !== 'undefined') {
+          this.instances[canvasId] = new window.Chart(canvas.getContext('2d'), config);
+        } else {
+          this.renderFallback(canvas, config);
+        }
+      },
+
+      renderFallback(canvas, config) {
+        const parent = canvas.parentElement;
+        canvas.width = parent.clientWidth || 400;
+        canvas.height = parent.clientHeight || 240;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const labels = config.data?.labels || [];
+        const dataset = config.data?.datasets?.[0];
+        const values = dataset?.data || [];
+        if (!values.length) {
+          ctx.fillStyle = '#64748B';
+          ctx.font = '12px Inter, sans-serif';
+          ctx.fillText('Tidak ada data untuk ditampilkan', 20, 40);
+          return;
+        }
+
+        const pad = 36;
+        const w = canvas.width - pad * 2;
+        const h = canvas.height - pad * 2;
+        const maxVal = Math.max(...values, 1);
+        const barW = Math.max(10, (w / values.length) * 0.65);
+        const step = w / values.length;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.beginPath();
+        ctx.moveTo(pad, pad);
+        ctx.lineTo(pad, pad + h);
+        ctx.lineTo(pad + w, pad + h);
+        ctx.stroke();
+
+        values.forEach((v, i) => {
+          const bh = (v / maxVal) * h;
+          const x = pad + i * step + (step - barW) / 2;
+          const y = pad + h - bh;
+          ctx.fillStyle = Array.isArray(dataset.backgroundColor) ? dataset.backgroundColor[i % dataset.backgroundColor.length] : (dataset.backgroundColor || '#2563EB');
+          ctx.fillRect(x, y, barW, bh);
+          ctx.fillStyle = '#475569';
+          ctx.font = '10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(labels[i] || '').slice(0, 8), x + barW / 2, pad + h + 14);
+        });
+      }
+    };
+
+    /* =========================================================
+       7. UI HELPERS
+       ========================================================= */
+    const UI = {
+      toast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = `toast toast-${type}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateX(12px)';
+          el.style.transition = 'all 0.18s ease';
+          setTimeout(() => el.remove(), 200);
+        }, 3400);
+      },
+
+      openModal({ title, bodyHtml, footerHtml = '', size = '' }) {
+        const overlay = document.getElementById('modal-overlay');
+        const box = document.getElementById('modal-box');
+        box.className = `modal-box ${size}`;
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = bodyHtml;
+        document.getElementById('modal-footer').innerHTML = footerHtml;
+        overlay.classList.add('open');
+
+        setTimeout(() => {
+          const firstInput = document.querySelector('#modal-body input:not([type="file"]):not([type="checkbox"]), #modal-body textarea');
+          if (firstInput) firstInput.focus();
+        }, 30);
+      },
+
+      closeModal() {
+        document.getElementById('modal-overlay').classList.remove('open');
+      },
+
+      confirm({ title, message, confirmLabel = 'Ya, Lanjutkan', danger = false, onConfirm }) {
+        const btnClass = danger ? 'btn-danger' : 'btn-primary';
+        this.openModal({
+          title,
+          bodyHtml: `<p class="text-sm text-slate-600 leading-relaxed">${Utils.escapeHtml(message)}</p>`,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
+            <button type="button" id="modal-confirm-btn" class="btn ${btnClass} btn-sm">${Utils.escapeHtml(confirmLabel)}</button>
+          `
+        });
+        document.getElementById('modal-confirm-btn').onclick = () => {
+          this.closeModal();
+          if (typeof onConfirm === 'function') onConfirm();
+        };
+      },
+
+      toggleMobileSidebar(open) {
+        const sb = document.getElementById('sidebar');
+        const bd = document.getElementById('sidebar-backdrop');
+        if (open) {
+          sb.classList.add('mobile-open');
+          bd.classList.add('active');
+        } else {
+          sb.classList.remove('mobile-open');
+          bd.classList.remove('active');
+        }
+      },
+
+      populateClassSelects() {
+        const classes = [...new Set(Store.state.students.map(s => s.className).filter(Boolean))].sort();
+        const selectIds = ['student-class-filter', 'input-score-class', 'adj-class-filter', 'ranking-class-filter'];
+        selectIds.forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = '<option value="">Semua Kelas</option>';
+          classes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            el.appendChild(opt);
+          });
+          if (classes.includes(prev)) el.value = prev;
+        });
+      },
+
+      syncGlobalChrome() {
+        const s = Store.state.settings;
+        document.getElementById('sidebar-teacher-name').textContent = s.teacherName;
+        document.getElementById('sidebar-school-name').textContent = s.schoolName;
+        const initials = (s.teacherName || 'GR').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        document.getElementById('sidebar-avatar').textContent = initials || 'GR';
+
+        const demoBanner = document.getElementById('demo-banner');
+        const demoBadge = document.getElementById('demo-badge-header');
+        if (Store.state.isDemo && Store.state.students.length === 0) {
+          Store.state.isDemo = false;
+        }
+        if (Store.state.isDemo && Store.state.students.length > 0) {
+          demoBanner.classList.remove('hidden');
+          demoBadge.classList.remove('hidden');
+        } else {
+          demoBanner.classList.add('hidden');
+          demoBadge.classList.add('hidden');
+        }
+        this.populateClassSelects();
+      }
+    };
+
+    /* =========================================================
+       8. ROUTER
+       ========================================================= */
+    const VIEW_META = {
+      dashboard:      { title: 'Dashboard', subtitle: 'Ringkasan statistik dan performa akademik kelas' },
+      students:       { title: 'Data Siswa', subtitle: 'Kelola daftar siswa, pencarian, filter, dan import/export' },
+      'input-scores': { title: 'Input Nilai', subtitle: 'Masukkan atau tempel nilai asli siswa dari spreadsheet (0–100)' },
+      adjuster:       { title: 'Smart Grade Adjuster', subtitle: 'Simulasi penyesuaian nilai proporsional tanpa mengubah nilai asli' },
+      ranking:        { title: 'Ranking Kelas', subtitle: 'Peringkat siswa berdasarkan competition ranking (1, 2, 2, 4)' },
+      analytics:      { title: 'Analisis Nilai', subtitle: 'Statistik deskriptif dan distribusi capaian kompetensi kelas' },
+      history:        { title: 'Riwayat Perubahan', subtitle: 'Arsip skenario simulasi dan perbandingan antar skenario' },
+      settings:       { title: 'Pengaturan', subtitle: 'Identitas sekolah, kategori nilai, dan manajemen data lokal' }
+    };
+
+    const Router = {
+      current: 'dashboard',
+
+      go(viewId) {
+        if (!VIEW_META[viewId]) return;
+        if (this.current === 'input-scores' && viewId !== 'input-scores' && InputScoresView.hasUnsaved) {
+          UI.confirm({
+            title: 'Perubahan Nilai Belum Disimpan',
+            message: 'Anda memiliki perubahan pada halaman Input Nilai yang belum disimpan. Jika berpindah halaman sekarang, perubahan draft tersebut akan dibatalkan.',
+            confirmLabel: 'Buang & Pindah',
+            danger: true,
+            onConfirm: () => {
+              InputScoresView.hasUnsaved = false;
+              this.navigateImmediate(viewId);
+            }
+          });
+          return;
+        }
+        this.navigateImmediate(viewId);
+      },
+
+      navigateImmediate(viewId) {
+        this.current = viewId;
+
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        const target = document.getElementById(`view-${viewId}`);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-item').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.view === viewId);
+        });
+
+        document.getElementById('page-title').textContent = VIEW_META[viewId].title;
+        document.getElementById('page-subtitle').textContent = VIEW_META[viewId].subtitle;
+
+        UI.toggleMobileSidebar(false);
+        App.renderCurrentView();
+      }
+    };
+
+    /* =========================================================
+       9. VIEW CONTROLLERS
+       ========================================================= */
+
+    /* --- 9A. DASHBOARD VIEW --- */
+    const DashboardView = {
+      render() {
+        const s = Store.state.settings;
+        const cfg = Store.state.activeConfig;
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+        const origScores = sim.results.map(r => r.originalScore).filter(v => v !== null);
+        const adjScores = sim.results.map(r => r.adjustedScore).filter(v => v !== null);
+
+        const stOrig = StatsEngine.compute(origScores, cfg.kkm);
+        const stAdj = StatsEngine.compute(adjScores, cfg.kkm);
+
+        document.getElementById('dash-school-title').textContent = s.schoolName;
+        document.getElementById('dash-academic-year').textContent = `${s.academicYear} • Semester ${s.semester}`;
+        document.getElementById('dash-kkm-badge').textContent = `KKM: ${cfg.kkm}`;
+        document.getElementById('dash-subject-meta').textContent = `Mata Pelajaran: ${s.subject} • Kelas: ${s.className} • Pengampu: ${s.teacherName}`;
+
+        document.getElementById('stat-total-students').textContent = Store.state.students.length;
+        document.getElementById('stat-scored-students').textContent = `${stOrig.n} memiliki nilai asli`;
+        document.getElementById('stat-avg-orig').textContent = stOrig.mean !== null ? stOrig.mean.toFixed(2) : '-';
+        document.getElementById('stat-avg-adj').textContent = stAdj.mean !== null ? stAdj.mean.toFixed(2) : '-';
+
+        const avgDiffEl = document.getElementById('stat-avg-diff');
+        if (stOrig.mean !== null && stAdj.mean !== null) {
+          const d = stAdj.mean - stOrig.mean;
+          avgDiffEl.textContent = `Selisih: ${d >= 0 ? '+' : ''}${d.toFixed(2)} poin`;
+          avgDiffEl.className = `mt-0.5 text-[11px] font-medium num ${d >= 0 ? 'text-green-600' : 'text-rose-600'}`;
+        } else {
+          avgDiffEl.textContent = 'Selisih: -';
+          avgDiffEl.className = 'mt-0.5 text-[11px] font-medium num text-slate-500';
+        }
+
+        document.getElementById('stat-max-score').textContent = stOrig.max !== null ? stOrig.max : '-';
+        document.getElementById('stat-max-adj').textContent = `Simulasi: ${stAdj.max !== null ? Utils.fmtNum(stAdj.max, cfg.rounding) : '-'}`;
+        document.getElementById('stat-min-score').textContent = stOrig.min !== null ? stOrig.min : '-';
+        document.getElementById('stat-min-adj').textContent = `Simulasi: ${stAdj.min !== null ? Utils.fmtNum(stAdj.min, cfg.rounding) : '-'}`;
+        document.getElementById('stat-kkm-pass').textContent = stAdj.passCount;
+        document.getElementById('stat-kkm-rate').textContent = `Asli: ${stOrig.passRate.toFixed(0)}% • Sim: ${stAdj.passRate.toFixed(0)}%`;
+
+        const histOrig = StatsEngine.histogramBuckets(origScores);
+        const histAdj = StatsEngine.histogramBuckets(adjScores);
+
+        ChartManager.render('chart-dash-orig', {
+          type: 'bar',
+          data: {
+            labels: histOrig.labels,
+            datasets: [{ label: 'Jumlah Siswa (Asli)', data: histOrig.counts, backgroundColor: '#64748B', borderRadius: 3 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+
+        ChartManager.render('chart-dash-adj', {
+          type: 'bar',
+          data: {
+            labels: histAdj.labels,
+            datasets: [{ label: 'Jumlah Siswa (Simulasi)', data: histAdj.counts, backgroundColor: '#2563EB', borderRadius: 3 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+
+        const sortedForLine = sim.results.filter(r => r.originalScore !== null).sort((a, b) => a.originalScore - b.originalScore);
+        ChartManager.render('chart-dash-compare', {
+          type: 'line',
+          data: {
+            labels: sortedForLine.map(r => r.name.split(' ')[0]),
+            datasets: [
+              { label: 'Nilai Asli', data: sortedForLine.map(r => r.originalScore), borderColor: '#64748B', backgroundColor: 'rgba(100,116,139,0.1)', tension: 0.2, pointRadius: 2.5 },
+              { label: 'Nilai Simulasi', data: sortedForLine.map(r => r.adjustedScore), borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.12)', tension: 0.2, pointRadius: 3 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+        });
+
+        const cats = s.categories;
+        const catCounts = cats.map(c => adjScores.filter(v => StatsEngine.getCategory(v, cats)?.id === c.id).length);
+        ChartManager.render('chart-dash-category', {
+          type: 'doughnut',
+          data: {
+            labels: cats.map(c => c.label),
+            datasets: [{ data: catCounts, backgroundColor: cats.map(c => c.color), borderWidth: 2, borderColor: '#FFFFFF' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        });
+
+        const top5 = sim.results
+          .filter(r => r.adjustedScore !== null)
+          .sort((a, b) => b.adjustedScore - a.adjustedScore || b.originalScore - a.originalScore)
+          .slice(0, 5);
+
+        const topBody = document.getElementById('dash-top5-body');
+        if (!top5.length) {
+          topBody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">Belum ada data nilai siswa.</td></tr>';
+        } else {
+          topBody.innerHTML = top5.map(r => `
+            <tr>
+              <td class="num font-bold">${r.adjustedRank === 1 ? '<span class="badge badge-gold">#1</span>' : `#${r.adjustedRank}`}</td>
+              <td class="num text-slate-500">${Utils.escapeHtml(r.nis)}</td>
+              <td class="font-medium text-[#172033]">${Utils.escapeHtml(r.name)}</td>
+              <td>${Utils.escapeHtml(r.className)}</td>
+              <td class="num text-right text-slate-600">${Utils.fmtNum(r.originalScore, 0)}</td>
+              <td class="num text-right font-bold text-blue-700">${Utils.fmtNum(r.adjustedScore, cfg.rounding)}</td>
+              <td class="num text-right font-medium ${r.difference >= 0 ? 'text-green-600' : 'text-rose-600'}">${Utils.fmtDiff(r.difference, cfg.rounding)}</td>
+            </tr>
+          `).join('');
+        }
+
+        const summaryEl = document.getElementById('dash-class-summary');
+        if (stOrig.n === 0) {
+          summaryEl.innerHTML = '<p>Belum ada nilai siswa yang tercatat. Silakan tambahkan siswa atau masukkan nilai pada menu <strong>Input Nilai</strong>.</p>';
+        } else {
+          const improvedKkm = stAdj.passCount - stOrig.passCount;
+          summaryEl.innerHTML = `
+            <p>Dari <strong>${stOrig.n} siswa</strong> yang dinilai, ketuntasan KKM (${cfg.kkm}) pada nilai asli sebesar <strong>${stOrig.passRate.toFixed(1)}%</strong> (${stOrig.passCount} siswa).</p>
+            <p>Dengan simulasi aktif (<strong>${cfg.method === 'linear_minmax' ? `Linear Min-Max ${cfg.targetMin}–${cfg.targetMax}` : `Tambah Konstan ${cfg.constantDelta}`}</strong>), ketuntasan menjadi <strong>${stAdj.passRate.toFixed(1)}%</strong> (${improvedKkm >= 0 ? '+' : ''}${improvedKkm} siswa).</p>
+            <p class="text-[11px] text-slate-500 pt-1 border-t border-slate-100">Rentang asli: ${stOrig.min}–${stOrig.max} • Standar deviasi asli: ${stOrig.stdDev.toFixed(2)} → simulasi: ${stAdj.stdDev.toFixed(2)}.</p>
+          `;
+        }
+
+        const actEl = document.getElementById('dash-recent-activity');
+        const recent = Store.state.scenarios.slice(0, 3);
+        if (!recent.length) {
+          actEl.innerHTML = '<div class="text-slate-400 py-2">Belum ada skenario simulasi yang disimpan. Simpan skenario di halaman Smart Grade Adjuster.</div>';
+        } else {
+          actEl.innerHTML = recent.map(sc => `
+            <div class="p-2.5 rounded bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-[#172033] truncate">${Utils.escapeHtml(sc.name)}</div>
+                <div class="text-[11px] text-slate-500">${Utils.fmtDate(sc.createdAt)} • ${sc.studentCount} siswa</div>
+              </div>
+              <span class="badge badge-blue num">${Utils.fmtNum(sc.avgBefore, 1)} → ${Utils.fmtNum(sc.avgAfter, 1)}</span>
+            </div>
+          `).join('');
+        }
+      }
+    };
+
+    /* --- 9B. STUDENTS VIEW --- */
+    const StudentsView = {
+      sortCol: 'name',
+      sortDir: 'asc',
+      page: 1,
+      perPage: 25,
+
+      toggleSort(col) {
+        if (this.sortCol === col) {
+          this.sortDir = this.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          this.sortCol = col;
+          this.sortDir = 'asc';
+        }
+        this.render();
+      },
+
+      changePerPage() {
+        this.perPage = Number(document.getElementById('students-per-page').value) || 25;
+        this.page = 1;
+        this.render();
+      },
+
+      goPage(p) {
+        this.page = p;
+        this.render();
+      },
+
+      getFiltered() {
+        const q = (document.getElementById('student-search')?.value || '').trim().toLowerCase();
+        const cls = document.getElementById('student-class-filter')?.value || '';
+        let list = Store.state.students.filter(s => {
+          const matchQ = !q || s.name.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q);
+          const matchCls = !cls || s.className === cls;
+          return matchQ && matchCls;
+        });
+
+        list.sort((a, b) => {
+          let va = a[this.sortCol];
+          let vb = b[this.sortCol];
+          if (this.sortCol === 'originalScore') {
+            va = va === null ? -1 : va;
+            vb = vb === null ? -1 : vb;
+            return this.sortDir === 'asc' ? va - vb : vb - va;
+          }
+          va = String(va || '').toLowerCase();
+          vb = String(vb || '').toLowerCase();
+          return this.sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+        return list;
+      },
+
+      render() {
+        const list = this.getFiltered();
+        const kkm = Store.state.activeConfig.kkm;
+        const total = list.length;
+        const totalPages = Math.max(1, Math.ceil(total / this.perPage));
+        if (this.page > totalPages) this.page = totalPages;
+
+        const start = (this.page - 1) * this.perPage;
+        const pageItems = list.slice(start, start + this.perPage);
+
+        document.querySelectorAll('#view-students .sort-ind').forEach(el => {
+          el.textContent = el.dataset.col === this.sortCol ? (this.sortDir === 'asc' ? '↑' : '↓') : '';
+        });
+
+        const tbody = document.getElementById('students-table-body');
+        if (!pageItems.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada data siswa yang cocok.</td></tr>';
+        } else {
+          tbody.innerHTML = pageItems.map((s, idx) => {
+            let statusHtml = '<span class="badge badge-slate">Belum Dinilai</span>';
+            if (s.originalScore !== null) {
+              statusHtml = s.originalScore >= kkm
+                ? '<span class="badge badge-success">Tuntas</span>'
+                : '<span class="badge badge-danger">Belum Tuntas</span>';
+            }
+            return `
+              <tr>
+                <td class="num text-slate-500">${start + idx + 1}</td>
+                <td class="num font-medium text-slate-700">${Utils.escapeHtml(s.nis)}</td>
+                <td class="font-medium text-[#172033]">${Utils.escapeHtml(s.name)}</td>
+                <td>${Utils.escapeHtml(s.className)}</td>
+                <td>${Utils.escapeHtml(s.gender || '-')}</td>
+                <td class="num text-right font-semibold">${s.originalScore !== null ? s.originalScore : '<span class="text-slate-400 font-normal">-</span>'}</td>
+                <td>${statusHtml}</td>
+                <td class="text-right whitespace-nowrap">
+                  <button type="button" onclick='StudentsView.openFormModal(${Utils.inlineArg(s.id)})' class="btn btn-outline btn-sm">Edit</button>
+                  <button type="button" onclick='StudentsView.confirmDelete(${Utils.inlineArg(s.id)})' class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus</button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        document.getElementById('students-pagination-info').textContent = total
+          ? `Menampilkan ${start + 1}–${Math.min(start + this.perPage, total)} dari ${total} siswa`
+          : 'Menampilkan 0 siswa';
+
+        const pagBtns = document.getElementById('students-pagination-btns');
+        pagBtns.innerHTML = `
+          <button type="button" class="btn btn-outline btn-sm" ${this.page <= 1 ? 'disabled' : ''} onclick="StudentsView.goPage(${this.page - 1})">Prev</button>
+          <span class="px-2 num">Hal ${this.page}/${totalPages}</span>
+          <button type="button" class="btn btn-outline btn-sm" ${this.page >= totalPages ? 'disabled' : ''} onclick="StudentsView.goPage(${this.page + 1})">Next</button>
+        `;
+      },
+
+      openFormModal(studentId = null) {
+        const student = studentId ? Store.state.students.find(s => s.id === studentId) : null;
+        const defaultCls = Store.state.settings.className || 'XII IPA 1';
+        const sid = studentId || '';
+        UI.openModal({
+          title: student ? 'Edit Data Siswa' : 'Tambah Siswa Baru',
+          bodyHtml: `
+            <form id="student-modal-form" class="space-y-3" onsubmit='event.preventDefault(); StudentsView.saveFromModal(${Utils.inlineArg(sid)});'>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">NIS *</label>
+                  <input type="text" id="m-std-nis" class="form-input num" required value="${Utils.escapeHtml(student?.nis || '')}" placeholder="Contoh: 2025025" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas *</label>
+                  <input type="text" id="m-std-class" class="form-input" required value="${Utils.escapeHtml(student?.className || defaultCls)}" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Siswa *</label>
+                <input type="text" id="m-std-name" class="form-input" required value="${Utils.escapeHtml(student?.name || '')}" placeholder="Masukkan nama lengkap" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin (Opsional)</label>
+                  <select id="m-std-gender" class="form-select">
+                    <option value="">Tidak ditentukan</option>
+                    <option value="L" ${student?.gender === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
+                    <option value="P" ${student?.gender === 'P' ? 'selected' : ''}>Perempuan (P)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nilai Asli (0–100, kosongkan jika belum ada)</label>
+                  <input type="number" id="m-std-score" class="form-input num" min="0" max="100" step="0.01" value="${student?.originalScore !== null && student?.originalScore !== undefined ? student.originalScore : ''}" placeholder="Kosong = belum dinilai" />
+                </div>
+              </div>
+              <div id="m-std-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 p-2 rounded"></div>
+            </form>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
+            <button type="submit" form="student-modal-form" class="btn btn-primary btn-sm">${student ? 'Simpan Perubahan' : 'Tambah Siswa'}</button>
+          `
+        });
+      },
+
+      saveFromModal(studentId) {
+        const nis = document.getElementById('m-std-nis').value.trim();
+        const name = document.getElementById('m-std-name').value.trim();
+        const className = document.getElementById('m-std-class').value.trim();
+        const gender = document.getElementById('m-std-gender').value;
+        const rawScore = document.getElementById('m-std-score').value;
+        const errBox = document.getElementById('m-std-error');
+
+        const parsedScore = Utils.parseScore(rawScore);
+        if (!nis || !name || !className) {
+          errBox.textContent = 'NIS, Nama Siswa, dan Kelas wajib diisi.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        if (Number.isNaN(parsedScore)) {
+          errBox.textContent = 'Nilai asli harus berupa angka valid antara 0 hingga 100.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        const dup = Store.state.students.find(s => s.nis.toLowerCase() === nis.toLowerCase() && s.id !== studentId);
+        if (dup) {
+          errBox.textContent = `NIS "${nis}" sudah terdaftar atas nama ${dup.name}.`;
+          errBox.classList.remove('hidden');
+          return;
+        }
+
+        const now = new Date().toISOString();
+        if (studentId) {
+          const target = Store.state.students.find(s => s.id === studentId);
+          if (target) {
+            target.nis = nis;
+            target.name = name;
+            target.className = className;
+            target.gender = gender;
+            target.originalScore = parsedScore;
+            target.updatedAt = now;
+          }
+          UI.toast('Data siswa berhasil diperbarui.', 'success');
+        } else {
+          Store.state.students.push({
+            id: Utils.uid('std'),
+            nis, name, className, gender,
+            originalScore: parsedScore,
+            createdAt: now,
+            updatedAt: now
+          });
+          Store.state.isDemo = false;
+          UI.toast('Siswa baru berhasil ditambahkan.', 'success');
+        }
+
+        Store.save();
+        UI.closeModal();
+        UI.syncGlobalChrome();
+        this.render();
+      },
+
+      confirmDelete(studentId) {
+        const student = Store.state.students.find(s => s.id === studentId);
+        if (!student) return;
+        UI.confirm({
+          title: 'Hapus Data Siswa',
+          message: `Apakah Anda yakin ingin menghapus "${student.name}" (NIS: ${student.nis})? Data nilai asli siswa ini juga akan dihapus.`,
+          confirmLabel: 'Hapus Siswa',
+          danger: true,
+          onConfirm: () => {
+            Store.state.students = Store.state.students.filter(s => s.id !== studentId);
+            Store.save();
+            UI.syncGlobalChrome();
+            this.render();
+            UI.toast(`Siswa ${student.name} telah dihapus.`, 'warning');
+          }
+        });
+      }
+    };
+
+    /* --- 9C. INPUT SCORES VIEW --- */
+    const InputScoresView = {
+      draftScores: {},
+      hasUnsaved: false,
+
+      initDrafts() {
+        this.draftScores = {};
+        Store.state.students.forEach(s => {
+          this.draftScores[s.id] = s.originalScore === null ? '' : String(s.originalScore);
+        });
+        this.hasUnsaved = false;
+        this.updateUnsavedUI();
+      },
+
+      updateUnsavedUI() {
+        const badge = document.getElementById('input-unsaved-badge');
+        if (badge) badge.classList.toggle('hidden', !this.hasUnsaved);
+      },
+
+      render() {
+        const q = (document.getElementById('input-score-search')?.value || '').trim().toLowerCase();
+        const cls = document.getElementById('input-score-class')?.value || '';
+        const sim = GradeEngine.simulate(Store.state.students, Store.state.activeConfig);
+        const simMap = new Map(sim.results.map(r => [r.studentId, r.adjustedScore]));
+
+        const list = Store.state.students.filter(s => {
+          const matchQ = !q || s.name.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q);
+          const matchCls = !cls || s.className === cls;
+          return matchQ && matchCls;
+        });
+
+        const tbody = document.getElementById('input-scores-body');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada data siswa. Tambahkan siswa terlebih dahulu di menu Data Siswa.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map((s, idx) => {
+          const val = this.draftScores[s.id] !== undefined ? this.draftScores[s.id] : (s.originalScore === null ? '' : String(s.originalScore));
+          const parsed = Utils.parseScore(val);
+          const isInvalid = Number.isNaN(parsed);
+          const simVal = simMap.get(s.id);
+          return `
+            <tr>
+              <td class="num text-slate-500">${idx + 1}</td>
+              <td class="num text-slate-600">${Utils.escapeHtml(s.nis)}</td>
+              <td class="font-medium text-[#172033]">${Utils.escapeHtml(s.name)}</td>
+              <td>${Utils.escapeHtml(s.className)}</td>
+              <td>
+                <input type="text" inputmode="decimal"
+                  data-row-idx="${idx}"
+                  class="form-input num py-1 score-grid-input ${isInvalid ? 'invalid' : ''}"
+                  value="${Utils.escapeHtml(val)}"
+                  placeholder="Kosong"
+                  onkeydown="InputScoresView.onKeyNav(event, ${idx})"
+                  oninput='InputScoresView.onScoreInput(${Utils.inlineArg(s.id)}, this)' />
+              </td>
+              <td id="val-status-${s.id}">
+                ${isInvalid
+                  ? '<span class="badge badge-danger">Tidak valid (0–100)</span>'
+                  : (parsed === null ? '<span class="badge badge-slate">Kosong</span>' : '<span class="badge badge-success">Valid</span>')}
+              </td>
+              <td class="num text-right text-blue-700 font-medium">${simVal !== null && simVal !== undefined ? Utils.fmtNum(simVal, Store.state.activeConfig.rounding) : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      },
+
+      onKeyNav(e, rowIdx) {
+        if (e.key === 'Enter' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const next = document.querySelector(`.score-grid-input[data-row-idx="${rowIdx + 1}"]`);
+          if (next) { next.focus(); next.select(); }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prev = document.querySelector(`.score-grid-input[data-row-idx="${rowIdx - 1}"]`);
+          if (prev) { prev.focus(); prev.select(); }
+        }
+      },
+
+      onScoreInput(studentId, inputEl) {
+        const val = inputEl.value;
+        this.draftScores[studentId] = val;
+        this.hasUnsaved = true;
+        this.updateUnsavedUI();
+
+        const parsed = Utils.parseScore(val);
+        const isInvalid = Number.isNaN(parsed);
+        inputEl.classList.toggle('invalid', isInvalid);
+
+        const statusCell = document.getElementById(`val-status-${studentId}`);
+        if (statusCell) {
+          statusCell.innerHTML = isInvalid
+            ? '<span class="badge badge-danger">Tidak valid (0–100)</span>'
+            : (parsed === null ? '<span class="badge badge-slate">Kosong</span>' : '<span class="badge badge-success">Valid</span>');
+        }
+      },
+
+      saveAll() {
+        let invalidCount = 0;
+        const updates = [];
+        for (const s of Store.state.students) {
+          const raw = this.draftScores[s.id] !== undefined ? this.draftScores[s.id] : (s.originalScore === null ? '' : String(s.originalScore));
+          const parsed = Utils.parseScore(raw);
+          if (Number.isNaN(parsed)) {
+            invalidCount++;
+          } else {
+            updates.push({ student: s, score: parsed });
+          }
+        }
+
+        if (invalidCount > 0) {
+          UI.toast(`Gagal menyimpan: terdapat ${invalidCount} nilai tidak valid. Perbaiki nilai agar berada pada rentang 0–100.`, 'danger');
+          return;
+        }
+
+        const now = new Date().toISOString();
+        updates.forEach(u => {
+          if (u.student.originalScore !== u.score) {
+            u.student.originalScore = u.score;
+            u.student.updatedAt = now;
+          }
+        });
+
+        Store.save();
+        this.hasUnsaved = false;
+        this.updateUnsavedUI();
+        this.render();
+        UI.toast('Seluruh nilai asli berhasil disimpan.', 'success');
+      },
+
+      confirmReset() {
+        UI.confirm({
+          title: 'Reset Input Nilai',
+          message: 'Kembalikan seluruh kotak input ke nilai asli terakhir yang tersimpan? Perubahan yang belum disimpan akan dibatalkan.',
+          confirmLabel: 'Ya, Reset',
+          onConfirm: () => {
+            this.initDrafts();
+            this.render();
+            UI.toast('Input nilai dikembalikan ke data tersimpan.', 'info');
+          }
+        });
+      },
+
+      openPasteModal() {
+        UI.openModal({
+          title: 'Paste Nilai dari Excel / Spreadsheet',
+          size: 'modal-lg',
+          bodyHtml: `
+            <div class="space-y-3 text-xs">
+              <p class="text-slate-600">Salin kolom dari Excel/Google Sheets lalu tempel di bawah. Mendukung format:</p>
+              <ul class="list-disc pl-5 text-slate-600 space-y-0.5">
+                <li><strong>2 Kolom (NIS [Tab] Nilai)</strong> — otomatis dicocokkan berdasarkan NIS.</li>
+                <li><strong>1 Kolom (Nilai saja)</strong> — diterapkan berurutan sesuai daftar siswa saat ini.</li>
+              </ul>
+              <textarea id="excel-paste-area" rows="8" class="form-textarea font-mono text-xs" placeholder="2025001&#9;92&#10;2025002&#9;85&#10;2025003&#9;80" oninput="InputScoresView.previewPaste()"></textarea>
+              <div id="paste-preview-info" class="p-2 rounded bg-slate-50 border border-slate-200 text-slate-600">Tempel data untuk melihat pratinjau pencocokan.</div>
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="InputScoresView.applyPaste()">Terapkan ke Draft Input</button>
+          `
+        });
+      },
+
+      parsePasteLines(text) {
+        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+        const byNis = new Map(Store.state.students.map(s => [s.nis.toLowerCase(), s]));
+        const matched = [];
+        let errors = 0;
+
+        lines.forEach((line, idx) => {
+          const parts = line.split(/\t|;|,/).map(p => p.trim());
+          if (parts.length >= 2) {
+            const std = byNis.get(parts[0].toLowerCase());
+            const parsed = Utils.parseScore(parts[1]);
+            if (std && !Number.isNaN(parsed)) {
+              matched.push({ student: std, score: parsed });
+            } else {
+              errors++;
+            }
+          } else if (parts.length === 1) {
+            const std = Store.state.students[idx];
+            const parsed = Utils.parseScore(parts[0]);
+            if (std && !Number.isNaN(parsed)) {
+              matched.push({ student: std, score: parsed });
+            } else {
+              errors++;
+            }
+          }
+        });
+        return { matched, errors };
+      },
+
+      previewPaste() {
+        const text = (document.getElementById('excel-paste-area')?.value || '').trim();
+        const infoEl = document.getElementById('paste-preview-info');
+        if (!infoEl) return;
+        if (!text) {
+          infoEl.textContent = 'Tempel data untuk melihat pratinjau pencocokan.';
+          return;
+        }
+        const { matched, errors } = this.parsePasteLines(text);
+        infoEl.innerHTML = `Terdeteksi <strong>${matched.length} nilai valid</strong> siap diterapkan${errors ? `, <span class="text-rose-700 font-semibold">${errors} baris tidak cocok/tidak valid</span>` : ''}.`;
+      },
+
+      applyPaste() {
+        const text = (document.getElementById('excel-paste-area')?.value || '').trim();
+        if (!text) {
+          UI.toast('Area tempel masih kosong.', 'warning');
+          return;
+        }
+        const { matched, errors } = this.parsePasteLines(text);
+        matched.forEach(m => {
+          this.draftScores[m.student.id] = m.score === null ? '' : String(m.score);
+        });
+
+        this.hasUnsaved = matched.length > 0;
+        this.updateUnsavedUI();
+        UI.closeModal();
+        this.render();
+        UI.toast(`Berhasil menempel ${matched.length} nilai ke draft.${errors ? ` (${errors} baris dilewati)` : ''} Klik "Simpan Nilai Asli" untuk menyimpan.`, matched.length > 0 ? 'success' : 'warning');
+      }
+    };
+
+    /* --- 9D. SMART GRADE ADJUSTER VIEW --- */
+    const AdjusterView = {
+      draftConfig: null,
+
+      initForm() {
+        this.draftConfig = { ...Store.state.activeConfig };
+        document.getElementById('adj-method').value = this.draftConfig.method;
+        document.getElementById('adj-kkm').value = this.draftConfig.kkm;
+        document.getElementById('adj-target-min').value = this.draftConfig.targetMin;
+        document.getElementById('adj-target-max').value = this.draftConfig.targetMax;
+        document.getElementById('adj-lower-bound').value = this.draftConfig.lowerBound;
+        document.getElementById('adj-rounding').value = String(this.draftConfig.rounding);
+        document.getElementById('adj-constant-delta').value = this.draftConfig.constantDelta ?? 10;
+        this.toggleMethodFields();
+        this.updateSyncBadge();
+        this.renderPreviewTable();
+      },
+
+      toggleMethodFields() {
+        const method = document.getElementById('adj-method').value;
+        document.getElementById('adj-linear-fields').classList.toggle('hidden', method !== 'linear_minmax');
+        document.getElementById('adj-constant-fields').classList.toggle('hidden', method !== 'constant_add');
+      },
+
+      readFormConfig() {
+        return {
+          method: document.getElementById('adj-method').value,
+          kkm: Utils.parseStrictNumber(document.getElementById('adj-kkm').value),
+          targetMin: Utils.parseStrictNumber(document.getElementById('adj-target-min').value),
+          targetMax: Utils.parseStrictNumber(document.getElementById('adj-target-max').value),
+          lowerBound: Utils.parseStrictNumber(document.getElementById('adj-lower-bound').value),
+          rounding: Number(document.getElementById('adj-rounding').value),
+          constantDelta: Utils.parseStrictNumber(document.getElementById('adj-constant-delta').value)
+        };
+      },
+
+      updateSyncBadge() {
+        const badge = document.getElementById('adj-sync-badge');
+        if (!badge) return;
+        const cur = this.readFormConfig();
+        const act = Store.state.activeConfig;
+        const isSame = cur.method === act.method
+          && cur.kkm === act.kkm
+          && cur.lowerBound === act.lowerBound
+          && cur.rounding === act.rounding
+          && (cur.method === 'linear_minmax'
+            ? (cur.targetMin === act.targetMin && cur.targetMax === act.targetMax)
+            : (cur.constantDelta === act.constantDelta));
+
+        if (isSame) {
+          badge.className = 'badge badge-success';
+          badge.textContent = 'Tersinkron dengan Simulasi Aktif';
+        } else {
+          badge.className = 'badge badge-warning';
+          badge.textContent = 'Draft Belum Diterapkan';
+        }
+      },
+
+      onMethodChange() {
+        this.toggleMethodFields();
+        this.onParamChange();
+      },
+
+      onParamChange() {
+        this.draftConfig = this.readFormConfig();
+        this.updateSyncBadge();
+        const realtime = document.getElementById('adj-realtime').checked;
+        if (realtime) {
+          this.renderPreviewTable();
+        }
+      },
+
+      previewNow() {
+        this.draftConfig = this.readFormConfig();
+        this.updateSyncBadge();
+        this.renderPreviewTable();
+        UI.toast('Preview penyesuaian diperbarui.', 'info');
+      },
+
+      renderPreviewTable() {
+        const cfg = this.draftConfig || this.readFormConfig();
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+
+        const errBox = document.getElementById('adj-error-box');
+        const warnBox = document.getElementById('adj-warning-box');
+        const formulaDesc = document.getElementById('adj-formula-desc');
+
+        if (!sim.valid) {
+          errBox.innerHTML = sim.errors.map(e => `<div>• ${Utils.escapeHtml(e)}</div>`).join('');
+          errBox.classList.remove('hidden');
+          warnBox.classList.add('hidden');
+          document.getElementById('adj-kpi-avg-orig').textContent = '-';
+          document.getElementById('adj-kpi-avg-new').textContent = '-';
+          document.getElementById('adj-kpi-pass-orig').textContent = '-';
+          document.getElementById('adj-kpi-pass-new').textContent = '-';
+          document.getElementById('adj-preview-summary').textContent = 'Perbaiki parameter yang tidak valid';
+          document.getElementById('adj-preview-body').innerHTML = '<tr><td colspan="9" class="text-center py-8 text-rose-600 text-xs">Periksa pesan kesalahan parameter pada panel kiri.</td></tr>';
+          return;
+        } else {
+          errBox.classList.add('hidden');
+        }
+
+        if (sim.warnings.length > 0) {
+          warnBox.innerHTML = sim.warnings.map(w => `<div>• ${Utils.escapeHtml(w)}</div>`).join('');
+          warnBox.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+        }
+
+        if (cfg.method === 'linear_minmax') {
+          const minO = sim.meta.minOrig ?? 'Min';
+          const maxO = sim.meta.maxOrig ?? 'Max';
+          formulaDesc.textContent = `Nilai Baru = ${cfg.targetMin} + ((Asli - ${minO}) / (${maxO} - ${minO})) × (${cfg.targetMax} - ${cfg.targetMin}) | Batas Bawah: ${cfg.lowerBound}`;
+        } else {
+          formulaDesc.textContent = `Nilai Baru = clamp(Asli + (${cfg.constantDelta}), ${cfg.lowerBound}, 100)`;
+        }
+
+        document.getElementById('adj-source-range').textContent = sim.meta.minOrig !== null
+          ? `Rentang Asli: ${sim.meta.minOrig} – ${sim.meta.maxOrig} (${sim.meta.scoredCount} siswa)`
+          : 'Rentang Asli: -';
+
+        const cls = document.getElementById('adj-class-filter')?.value || '';
+        const rows = sim.results.filter(r => !cls || r.className === cls);
+
+        const origScores = rows.map(r => r.originalScore).filter(v => v !== null);
+        const adjScores = rows.map(r => r.adjustedScore).filter(v => v !== null);
+        const stOrig = StatsEngine.compute(origScores, cfg.kkm);
+        const stAdj = StatsEngine.compute(adjScores, cfg.kkm);
+
+        document.getElementById('adj-kpi-avg-orig').textContent = stOrig.mean !== null ? stOrig.mean.toFixed(2) : '-';
+        document.getElementById('adj-kpi-avg-new').textContent = stAdj.mean !== null ? stAdj.mean.toFixed(2) : '-';
+        document.getElementById('adj-kpi-pass-orig').textContent = `${stOrig.passCount}/${stOrig.n} (${stOrig.passRate.toFixed(0)}%)`;
+        document.getElementById('adj-kpi-pass-new').textContent = `${stAdj.passCount}/${stAdj.n} (${stAdj.passRate.toFixed(0)}%)`;
+
+        document.getElementById('adj-preview-summary').textContent = `Menampilkan ${rows.length} siswa • Pembulatan ${cfg.rounding} desimal`;
+
+        const tbody = document.getElementById('adj-preview-body');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Tidak ada data siswa.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((r, idx) => {
+          if (r.originalScore === null) {
+            return `
+              <tr>
+                <td class="num text-slate-500">${idx + 1}</td>
+                <td class="font-medium">${Utils.escapeHtml(r.name)}</td>
+                <td colspan="7" class="text-center text-slate-400 text-xs">Belum memiliki nilai asli</td>
+              </tr>
+            `;
+          }
+
+          const isMax = sim.meta.maxAdj !== null && r.adjustedScore === sim.meta.maxAdj;
+          const isMin = sim.meta.minAdj !== null && r.adjustedScore === sim.meta.minAdj && sim.meta.maxAdj !== sim.meta.minAdj;
+          const rowClass = isMax ? 'row-highest' : (isMin ? 'row-lowest' : '');
+
+          let diffBadge = `<span class="text-slate-500 num">0</span>`;
+          if (r.difference > 0) diffBadge = `<span class="text-green-700 font-semibold num">▲ ${Utils.fmtDiff(r.difference, cfg.rounding)}</span>`;
+          else if (r.difference < 0) diffBadge = `<span class="text-rose-600 font-semibold num">▼ ${Utils.fmtDiff(r.difference, cfg.rounding)}</span>`;
+
+          let rankBadge = '<span class="badge badge-slate">Tetap</span>';
+          if (r.rankChange > 0) rankBadge = `<span class="badge badge-success">▲ +${r.rankChange}</span>`;
+          else if (r.rankChange < 0) rankBadge = `<span class="badge badge-danger">▼ ${r.rankChange}</span>`;
+
+          return `
+            <tr class="${rowClass}">
+              <td class="num text-slate-500">${idx + 1}</td>
+              <td>
+                <div class="font-medium text-[#172033] flex items-center gap-1.5">
+                  <span>${Utils.escapeHtml(r.name)}</span>
+                  ${isMax ? '<span class="badge badge-gold text-[10px]">Tertinggi</span>' : ''}
+                  ${isMin ? '<span class="badge badge-danger text-[10px]">Terendah</span>' : ''}
+                  ${r.clipped ? '<span class="badge badge-warning text-[10px]" title="Dinaikkan ke Batas Bawah">Batas Bawah</span>' : ''}
+                </div>
+              </td>
+              <td class="num text-right text-slate-600">${r.originalScore}</td>
+              <td class="num text-right font-bold text-blue-700">${Utils.fmtNum(r.adjustedScore, cfg.rounding)}</td>
+              <td class="num text-right">${diffBadge}</td>
+              <td class="num text-center text-slate-600">#${r.originalRank}</td>
+              <td class="num text-center font-semibold text-[#172033]">#${r.adjustedRank}</td>
+              <td class="text-center">${rankBadge}</td>
+              <td>${r.passedKkmAdj ? '<span class="badge badge-success">Tuntas</span>' : '<span class="badge badge-danger">Belum Tuntas</span>'}</td>
+            </tr>
+          `;
+        }).join('');
+      },
+
+      applySimulation() {
+        const cfg = this.readFormConfig();
+        const errors = GradeEngine.validateConfig(cfg);
+        if (errors.length) {
+          UI.toast(errors[0], 'danger');
+          return;
+        }
+        Store.state.activeConfig = { ...cfg };
+        Store.save();
+        this.updateSyncBadge();
+        this.renderPreviewTable();
+        UI.toast('Parameter diterapkan ke Simulasi Aktif (Dashboard, Ranking, dan Analisis diperbarui). Nilai asli tetap aman.', 'success');
+      },
+
+      openSaveScenarioModal() {
+        const cfg = this.readFormConfig();
+        const errors = GradeEngine.validateConfig(cfg);
+        if (errors.length) {
+          UI.toast(errors[0], 'danger');
+          return;
+        }
+        const defaultName = `Simulasi ${cfg.method === 'linear_minmax' ? `Linear ${cfg.targetMin}-${cfg.targetMax}` : `Konstan ${cfg.constantDelta >= 0 ? '+' : ''}${cfg.constantDelta}`} (${new Date().toLocaleDateString('id-ID')})`;
+        UI.openModal({
+          title: 'Simpan Skenario Simulasi',
+          bodyHtml: `
+            <form id="save-scenario-form" class="space-y-3 text-xs" onsubmit="event.preventDefault(); AdjusterView.saveScenario();">
+              <p class="text-slate-600">Skenario akan disimpan ke <strong>Riwayat Perubahan</strong> lengkap dengan parameter, nilai asli, hasil simulasi, dan peringkat saat ini. Status skenario tercatat sebagai <em>Simulasi</em> (bukan nilai resmi).</p>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Nama Skenario *</label>
+                <input type="text" id="scenario-name-input" class="form-input" required value="${Utils.escapeHtml(defaultName)}" />
+              </div>
+            </form>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
+            <button type="submit" form="save-scenario-form" class="btn btn-gold btn-sm">Simpan Skenario</button>
+          `
+        });
+      },
+
+      saveScenario() {
+        const name = (document.getElementById('scenario-name-input')?.value || '').trim();
+        if (!name) {
+          UI.toast('Nama skenario wajib diisi.', 'warning');
+          return;
+        }
+        const cfg = this.readFormConfig();
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+        const origScores = sim.results.map(r => r.originalScore).filter(v => v !== null);
+        const adjScores = sim.results.map(r => r.adjustedScore).filter(v => v !== null);
+        const stOrig = StatsEngine.compute(origScores, cfg.kkm);
+        const stAdj = StatsEngine.compute(adjScores, cfg.kkm);
+
+        const scenario = {
+          id: Utils.uid('scn'),
+          name,
+          kkm: cfg.kkm,
+          targetMin: cfg.targetMin,
+          targetMax: cfg.targetMax,
+          lowerBound: cfg.lowerBound,
+          rounding: cfg.rounding,
+          method: cfg.method,
+          constantDelta: cfg.constantDelta,
+          studentCount: stOrig.n,
+          avgBefore: stOrig.mean,
+          avgAfter: stAdj.mean,
+          passRateBefore: stOrig.passRate,
+          passRateAfter: stAdj.passRate,
+          status: 'Simulasi (Bukan Nilai Resmi)',
+          createdAt: new Date().toISOString(),
+          results: sim.results.map(r => ({
+            studentId: r.studentId,
+            nis: r.nis,
+            name: r.name,
+            className: r.className,
+            originalScore: r.originalScore,
+            adjustedScore: r.adjustedScore,
+            difference: r.difference,
+            originalRank: r.originalRank,
+            adjustedRank: r.adjustedRank
+          }))
+        };
+
+        Store.state.activeConfig = { ...cfg };
+        Store.state.scenarios.unshift(scenario);
+        Store.save();
+        this.updateSyncBadge();
+        UI.closeModal();
+        UI.toast(`Skenario "${name}" berhasil disimpan ke Riwayat Perubahan.`, 'success');
+      },
+
+      confirmReset() {
+        UI.confirm({
+          title: 'Reset Parameter Adjuster',
+          message: 'Kembalikan seluruh parameter Smart Grade Adjuster ke nilai default (KKM 75, Target 75–95, Batas Bawah 75, Linear Min-Max)?',
+          confirmLabel: 'Reset Default',
+          onConfirm: () => {
+            Store.state.activeConfig = {
+              ...DEFAULT_ADJUSTER_CONFIG,
+              kkm: Store.state.settings.defaultKkm,
+              rounding: Store.state.settings.defaultRounding
+            };
+            Store.save();
+            this.initForm();
+            UI.toast('Parameter adjuster dikembalikan ke default.', 'info');
+          }
+        });
+      }
+    };
+
+    /* --- 9E. RANKING VIEW --- */
+    const RankingView = {
+      mode: 'adjusted',
+
+      setMode(mode) {
+        this.mode = mode;
+        const simBtn = document.getElementById('rank-tab-sim');
+        const origBtn = document.getElementById('rank-tab-orig');
+        if (mode === 'adjusted') {
+          simBtn.className = 'px-3 py-1 text-xs font-semibold rounded-sm bg-white text-blue-700 shadow-sm';
+          origBtn.className = 'px-3 py-1 text-xs font-medium rounded-sm text-slate-600 hover:text-slate-900';
+        } else {
+          origBtn.className = 'px-3 py-1 text-xs font-semibold rounded-sm bg-white text-blue-700 shadow-sm';
+          simBtn.className = 'px-3 py-1 text-xs font-medium rounded-sm text-slate-600 hover:text-slate-900';
+        }
+        this.render();
+      },
+
+      render() {
+        const cfg = Store.state.activeConfig;
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+        const cls = document.getElementById('ranking-class-filter')?.value || '';
+        const q = (document.getElementById('ranking-search')?.value || '').trim().toLowerCase();
+
+        const alertEl = document.getElementById('ranking-change-alert');
+        const alertText = document.getElementById('ranking-change-alert-text');
+        if (sim.meta.rankChangedCount > 0) {
+          alertEl.classList.remove('hidden');
+          alertText.innerHTML = `<strong>Perubahan Peringkat Terdeteksi:</strong> Terdapat <strong>${sim.meta.rankChangedCount} siswa</strong> yang mengalami perubahan posisi peringkat setelah simulasi. Hal ini disebabkan oleh ${sim.meta.clippingCount > 0 ? 'penerapan Batas Bawah (clipping) dan/atau ' : ''}pembulatan (${cfg.rounding} desimal) yang menimbulkan nilai seri.`;
+        } else {
+          alertEl.classList.add('hidden');
+        }
+
+        let rows = sim.results.filter(r => {
+          if (r.originalScore === null) return false;
+          const matchCls = !cls || r.className === cls;
+          const matchQ = !q || r.name.toLowerCase().includes(q) || r.nis.toLowerCase().includes(q);
+          return matchCls && matchQ;
+        });
+
+        rows.sort((a, b) => {
+          if (this.mode === 'adjusted') {
+            return (a.adjustedRank - b.adjustedRank) || a.className.localeCompare(b.className) || (b.originalScore - a.originalScore) || a.name.localeCompare(b.name);
+          }
+          return (a.originalRank - b.originalRank) || a.className.localeCompare(b.className) || a.name.localeCompare(b.name);
+        });
+
+        const tbody = document.getElementById('ranking-table-body');
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Belum ada data nilai siswa untuk diperingkatkan.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => {
+          const activeRank = this.mode === 'adjusted' ? r.adjustedRank : r.originalRank;
+          const rankPill = activeRank === 1
+            ? '<span class="badge badge-gold font-bold">#1</span>'
+            : (activeRank <= 3 ? `<span class="badge badge-blue font-bold">#${activeRank}</span>` : `<span class="font-semibold text-slate-700">#${activeRank}</span>`);
+
+          let changeHtml = '<span class="badge badge-slate">Tetap</span>';
+          if (r.rankChange > 0) changeHtml = `<span class="badge badge-success">▲ Naik ${r.rankChange}</span>`;
+          else if (r.rankChange < 0) changeHtml = `<span class="badge badge-danger">▼ Turun ${Math.abs(r.rankChange)}</span>`;
+
+          const passed = this.mode === 'adjusted' ? r.passedKkmAdj : r.passedKkmOrig;
+
+          return `
+            <tr class="${activeRank === 1 ? 'row-highest' : ''}">
+              <td class="num text-center">${rankPill}</td>
+              <td class="num text-slate-500">${Utils.escapeHtml(r.nis)}</td>
+              <td class="font-medium text-[#172033]">${Utils.escapeHtml(r.name)}</td>
+              <td>${Utils.escapeHtml(r.className)}</td>
+              <td class="num text-right ${this.mode === 'original' ? 'font-bold text-blue-700' : 'text-slate-600'}">${r.originalScore}</td>
+              <td class="num text-right ${this.mode === 'adjusted' ? 'font-bold text-blue-700' : 'text-slate-600'}">${Utils.fmtNum(r.adjustedScore, cfg.rounding)}</td>
+              <td class="num text-center text-xs text-slate-600">#${r.originalRank} → #${r.adjustedRank}</td>
+              <td class="text-center">${changeHtml}</td>
+              <td>${passed ? '<span class="badge badge-success">Tuntas</span>' : '<span class="badge badge-danger">Belum Tuntas</span>'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    };
+
+    /* --- 9F. ANALYTICS VIEW --- */
+    const AnalyticsView = {
+      render() {
+        const cfg = Store.state.activeConfig;
+        const cats = Store.state.settings.categories;
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+        const scored = sim.results.filter(r => r.originalScore !== null);
+
+        const origVals = scored.map(r => r.originalScore);
+        const adjVals = scored.map(r => r.adjustedScore);
+        const stO = StatsEngine.compute(origVals, cfg.kkm);
+        const stA = StatsEngine.compute(adjVals, cfg.kkm);
+
+        document.getElementById('analytics-sample-size').textContent = `N = ${stO.n} siswa dinilai`;
+
+        const metrics = [
+          { name: 'Mean (Rata-rata)', o: stO.mean, a: stA.mean, dec: 2, desc: 'Nilai rata-rata aritmetika seluruh siswa' },
+          { name: 'Median (Nilai Tengah)', o: stO.median, a: stA.median, dec: 2, desc: 'Titik tengah distribusi nilai setelah diurutkan' },
+          { name: 'Modus (Nilai Terbanyak)', o: stO.mode, a: stA.mode, isText: true, desc: 'Nilai yang paling sering muncul di kelas' },
+          { name: 'Minimum', o: stO.min, a: stA.min, dec: cfg.rounding, desc: 'Capaian nilai terendah di kelas' },
+          { name: 'Maksimum', o: stO.max, a: stA.max, dec: cfg.rounding, desc: 'Capaian nilai tertinggi di kelas' },
+          { name: 'Range (Rentang)', o: stO.range, a: stA.range, dec: 2, desc: 'Selisih nilai maksimum dan minimum' },
+          { name: 'Standar Deviasi (σ)', o: stO.stdDev, a: stA.stdDev, dec: 2, desc: 'Tingkat sebaran/keragaman nilai terhadap mean' },
+          { name: `Ketuntasan KKM (${cfg.kkm})`, o: stO.passRate, a: stA.passRate, dec: 1, suffix: '%', desc: `Proporsi siswa yang mencapai nilai ≥ ${cfg.kkm}` }
+        ];
+
+        document.getElementById('analytics-stats-body').innerHTML = metrics.map(m => {
+          if (m.isText) {
+            return `
+              <tr>
+                <td class="font-medium text-[#172033]">${m.name}</td>
+                <td class="num text-right text-slate-600">${Utils.escapeHtml(m.o)}</td>
+                <td class="num text-right font-semibold text-blue-700">${Utils.escapeHtml(m.a)}</td>
+                <td class="num text-right text-slate-400">-</td>
+                <td class="text-xs text-slate-500">${m.desc}</td>
+              </tr>
+            `;
+          }
+          const diff = (m.o !== null && m.a !== null) ? (m.a - m.o) : null;
+          const suf = m.suffix || '';
+          return `
+            <tr>
+              <td class="font-medium text-[#172033]">${m.name}</td>
+              <td class="num text-right text-slate-600">${m.o !== null ? m.o.toFixed(m.dec) + suf : '-'}</td>
+              <td class="num text-right font-semibold text-blue-700">${m.a !== null ? m.a.toFixed(m.dec) + suf : '-'}</td>
+              <td class="num text-right font-medium ${diff > 0 ? 'text-green-600' : (diff < 0 ? 'text-rose-600' : 'text-slate-500')}">${diff !== null ? (diff > 0 ? '+' : '') + diff.toFixed(m.dec) + suf : '-'}</td>
+              <td class="text-xs text-slate-500">${m.desc}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const histO = StatsEngine.histogramBuckets(origVals);
+        const histA = StatsEngine.histogramBuckets(adjVals);
+
+        ChartManager.render('chart-an-hist', {
+          type: 'bar',
+          data: {
+            labels: histO.labels,
+            datasets: [
+              { label: 'Nilai Asli', data: histO.counts, backgroundColor: '#94A3B8', borderRadius: 2 },
+              { label: 'Nilai Simulasi', data: histA.counts, backgroundColor: '#2563EB', borderRadius: 2 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+
+        const sorted = scored.slice().sort((a, b) => b.adjustedScore - a.adjustedScore).slice(0, 25);
+        ChartManager.render('chart-an-bar', {
+          type: 'bar',
+          data: {
+            labels: sorted.map(r => r.name.split(' ')[0]),
+            datasets: [
+              { label: 'Asli', data: sorted.map(r => r.originalScore), backgroundColor: '#CBD5E1', borderRadius: 2 },
+              { label: 'Simulasi', data: sorted.map(r => r.adjustedScore), backgroundColor: '#2563EB', borderRadius: 2 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+        });
+
+        ChartManager.render('chart-an-kkm', {
+          type: 'doughnut',
+          data: {
+            labels: [`Tuntas (≥ ${cfg.kkm})`, `Belum Tuntas (< ${cfg.kkm})`],
+            datasets: [{ data: [stA.passCount, stA.n - stA.passCount], backgroundColor: ['#16A34A', '#DC2626'], borderWidth: 2, borderColor: '#FFFFFF' }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+        });
+
+        const catOrigCounts = cats.map(c => origVals.filter(v => StatsEngine.getCategory(v, cats)?.id === c.id).length);
+        const catAdjCounts = cats.map(c => adjVals.filter(v => StatsEngine.getCategory(v, cats)?.id === c.id).length);
+
+        ChartManager.render('chart-an-cat-comp', {
+          type: 'bar',
+          data: {
+            labels: cats.map(c => c.label),
+            datasets: [
+              { label: 'Sebelum (Asli)', data: catOrigCounts, backgroundColor: '#94A3B8', borderRadius: 2 },
+              { label: 'Sesudah (Simulasi)', data: catAdjCounts, backgroundColor: '#F5C542', borderRadius: 2 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+
+        const catBody = document.getElementById('analytics-cat-body');
+        catBody.innerHTML = cats.map((c, i) => {
+          const oCount = catOrigCounts[i];
+          const aCount = catAdjCounts[i];
+          const oPct = stO.n ? ((oCount / stO.n) * 100).toFixed(1) : '0.0';
+          const aPct = stA.n ? ((aCount / stA.n) * 100).toFixed(1) : '0.0';
+          return `
+            <tr>
+              <td class="font-medium flex items-center gap-2">
+                <span class="w-3 h-3 rounded-sm inline-block" style="background:${c.color}"></span>
+                ${Utils.escapeHtml(c.label)}
+              </td>
+              <td class="num text-slate-600">${c.min} – ${c.max}</td>
+              <td class="num text-right">${oCount}</td>
+              <td class="num text-right text-slate-500">${oPct}%</td>
+              <td class="num text-right font-semibold text-blue-700">${aCount}</td>
+              <td class="num text-right font-semibold text-blue-700">${aPct}%</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    };
+
+    /* --- 9G. HISTORY VIEW --- */
+    const HistoryView = {
+      selectedIds: new Set(),
+
+      formatScenarioSummary(sc) {
+        return sc.method === 'linear_minmax'
+          ? `Linear ${sc.targetMin}–${sc.targetMax}, KKM ${sc.kkm}, BB ${sc.lowerBound}, ${sc.rounding}d`
+          : `Konstan ${sc.constantDelta >= 0 ? '+' : ''}${sc.constantDelta ?? 0}, KKM ${sc.kkm}, BB ${sc.lowerBound}, ${sc.rounding}d`;
+      },
+
+      toggleSelect(id, checked) {
+        if (checked) {
+          if (this.selectedIds.size >= 2) {
+            UI.toast('Maksimal pilih 2 skenario untuk dibandingkan.', 'warning');
+            this.render();
+            return;
+          }
+          this.selectedIds.add(id);
+        } else {
+          this.selectedIds.delete(id);
+        }
+        document.getElementById('btn-compare-scenarios').disabled = this.selectedIds.size !== 2;
+      },
+
+      render() {
+        const validIds = new Set(Store.state.scenarios.map(s => s.id));
+        this.selectedIds.forEach(id => {
+          if (!validIds.has(id)) this.selectedIds.delete(id);
+        });
+        const list = Store.state.scenarios;
+        document.getElementById('history-count-badge').textContent = `${list.length} Skenario`;
+        document.getElementById('btn-compare-scenarios').disabled = this.selectedIds.size !== 2;
+
+        const tbody = document.getElementById('history-table-body');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Belum ada riwayat skenario simulasi. Simpan skenario pada halaman <strong>Smart Grade Adjuster</strong>.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map(sc => {
+          const paramSummary = this.formatScenarioSummary(sc);
+          return `
+            <tr>
+              <td class="text-center">
+                <input type="checkbox" ${this.selectedIds.has(sc.id) ? 'checked' : ''} onchange='HistoryView.toggleSelect(${Utils.inlineArg(sc.id)}, this.checked)' class="rounded border-slate-300 text-blue-600" />
+              </td>
+              <td class="text-xs text-slate-600 whitespace-nowrap">${Utils.fmtDate(sc.createdAt)}</td>
+              <td class="font-semibold text-[#172033]">${Utils.escapeHtml(sc.name)}</td>
+              <td class="num text-center">${sc.studentCount}</td>
+              <td class="text-xs text-slate-600 num">${Utils.escapeHtml(paramSummary)}</td>
+              <td class="num text-right">${sc.avgBefore !== null ? sc.avgBefore.toFixed(2) : '-'}</td>
+              <td class="num text-right font-semibold text-blue-700">${sc.avgAfter !== null ? sc.avgAfter.toFixed(2) : '-'}</td>
+              <td><span class="badge badge-gold">Simulasi</span></td>
+              <td class="text-right whitespace-nowrap space-x-1">
+                <button type="button" onclick='HistoryView.viewDetail(${Utils.inlineArg(sc.id)})' class="btn btn-outline btn-sm">Detail</button>
+                <button type="button" onclick='HistoryView.loadParams(${Utils.inlineArg(sc.id)})' class="btn btn-outline btn-sm">Muat</button>
+                <button type="button" onclick='HistoryView.confirmDelete(${Utils.inlineArg(sc.id)})' class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      },
+
+      viewDetail(id) {
+        const sc = Store.state.scenarios.find(s => s.id === id);
+        if (!sc) return;
+        const paramShort = sc.method === 'linear_minmax'
+          ? `KKM ${sc.kkm} | ${sc.targetMin}–${sc.targetMax}`
+          : `KKM ${sc.kkm} | ${sc.constantDelta >= 0 ? '+' : ''}${sc.constantDelta ?? 0}`;
+        const rowsHtml = (sc.results || []).filter(r => r.originalScore !== null).map((r, i) => `
+          <tr>
+            <td class="num">${i + 1}</td>
+            <td class="num">${Utils.escapeHtml(r.nis)}</td>
+            <td class="font-medium">${Utils.escapeHtml(r.name)}</td>
+            <td class="num text-right">${r.originalScore}</td>
+            <td class="num text-right font-bold text-blue-700">${Utils.fmtNum(r.adjustedScore, sc.rounding)}</td>
+            <td class="num text-right">${Utils.fmtDiff(r.difference, sc.rounding)}</td>
+            <td class="num text-center">#${r.originalRank} → #${r.adjustedRank}</td>
+          </tr>
+        `).join('');
+
+        UI.openModal({
+          title: `Detail Skenario: ${sc.name}`,
+          size: 'modal-lg',
+          bodyHtml: `
+            <div class="space-y-3 text-xs">
+              <div class="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-900">
+                <strong>Status:</strong> ${Utils.escapeHtml(sc.status || 'Simulasi (Bukan Nilai Resmi)')} • Disimpan pada ${Utils.fmtDate(sc.createdAt)}
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="p-2.5 bg-slate-50 rounded border"><div class="text-slate-500">Metode</div><div class="font-semibold">${sc.method === 'linear_minmax' ? 'Linear Min-Max' : 'Tambah Konstan'}</div></div>
+                <div class="p-2.5 bg-slate-50 rounded border"><div class="text-slate-500">Parameter</div><div class="font-semibold num">${Utils.escapeHtml(paramShort)}</div></div>
+                <div class="p-2.5 bg-slate-50 rounded border"><div class="text-slate-500">Rata-rata</div><div class="font-semibold num">${sc.avgBefore?.toFixed(2)} → ${sc.avgAfter?.toFixed(2)}</div></div>
+                <div class="p-2.5 bg-slate-50 rounded border"><div class="text-slate-500">Ketuntasan</div><div class="font-semibold num">${sc.passRateBefore?.toFixed(1)}% → ${sc.passRateAfter?.toFixed(1)}%</div></div>
+              </div>
+              <div class="table-container max-h-80 overflow-y-auto border rounded">
+                <table class="data-table">
+                  <thead><tr><th>No</th><th>NIS</th><th>Nama</th><th class="text-right">Asli</th><th class="text-right">Simulasi</th><th class="text-right">Selisih</th><th class="text-center">Ranking</th></tr></thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          `,
+          footerHtml: `<button type="button" class="btn btn-primary btn-sm" onclick="UI.closeModal()">Tutup</button>`
+        });
+      },
+
+      loadParams(id) {
+        const sc = Store.state.scenarios.find(s => s.id === id);
+        if (!sc) return;
+        Store.state.activeConfig = {
+          kkm: sc.kkm,
+          targetMin: sc.targetMin,
+          targetMax: sc.targetMax,
+          lowerBound: sc.lowerBound,
+          rounding: sc.rounding,
+          method: sc.method,
+          constantDelta: sc.constantDelta ?? 10
+        };
+        Store.save();
+        Router.go('adjuster');
+        UI.toast(`Parameter skenario "${sc.name}" dimuat ke Smart Grade Adjuster.`, 'success');
+      },
+
+      openCompareModal() {
+        const ids = [...this.selectedIds];
+        if (ids.length !== 2) return;
+        const scA = Store.state.scenarios.find(s => s.id === ids[0]);
+        const scB = Store.state.scenarios.find(s => s.id === ids[1]);
+        if (!scA || !scB) return;
+
+        const mapB = new Map((scB.results || []).map(r => [r.studentId, r]));
+        const rows = (scA.results || []).filter(r => r.originalScore !== null).map(rA => {
+          const rB = mapB.get(rA.studentId);
+          const diffAB = rB ? (rB.adjustedScore - rA.adjustedScore) : null;
+          return `
+            <tr>
+              <td class="font-medium">${Utils.escapeHtml(rA.name)}</td>
+              <td class="num text-right text-slate-600">${rA.originalScore}</td>
+              <td class="num text-right font-semibold text-blue-700">${Utils.fmtNum(rA.adjustedScore, scA.rounding)}</td>
+              <td class="num text-right font-semibold text-amber-700">${rB ? Utils.fmtNum(rB.adjustedScore, scB.rounding) : '-'}</td>
+              <td class="num text-right">${diffAB !== null ? Utils.fmtDiff(diffAB, 2) : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        UI.openModal({
+          title: 'Perbandingan 2 Skenario Simulasi',
+          size: 'modal-xl',
+          bodyHtml: `
+            <div class="space-y-4 text-xs">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="p-3 rounded border border-blue-200 bg-blue-50/50">
+                  <div class="font-bold text-blue-900">Skenario A: ${Utils.escapeHtml(scA.name)}</div>
+                  <div class="text-slate-600 mt-1 num">${Utils.escapeHtml(this.formatScenarioSummary(scA))}</div>
+                  <div class="mt-1 font-semibold num">Rata-rata: ${scA.avgAfter?.toFixed(2)} • Ketuntasan: ${scA.passRateAfter?.toFixed(1)}%</div>
+                </div>
+                <div class="p-3 rounded border border-amber-200 bg-amber-50/50">
+                  <div class="font-bold text-amber-900">Skenario B: ${Utils.escapeHtml(scB.name)}</div>
+                  <div class="text-slate-600 mt-1 num">${Utils.escapeHtml(this.formatScenarioSummary(scB))}</div>
+                  <div class="mt-1 font-semibold num">Rata-rata: ${scB.avgAfter?.toFixed(2)} • Ketuntasan: ${scB.passRateAfter?.toFixed(1)}%</div>
+                </div>
+              </div>
+              <div class="table-container max-h-80 overflow-y-auto border rounded">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Siswa</th>
+                      <th class="num text-right">Asli</th>
+                      <th class="num text-right">Skenario A</th>
+                      <th class="num text-right">Skenario B</th>
+                      <th class="num text-right">Selisih (B - A)</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            </div>
+          `,
+          footerHtml: `<button type="button" class="btn btn-primary btn-sm" onclick="UI.closeModal()">Tutup</button>`
+        });
+      },
+
+      confirmDelete(id) {
+        const sc = Store.state.scenarios.find(s => s.id === id);
+        if (!sc) return;
+        UI.confirm({
+          title: 'Hapus Riwayat Skenario',
+          message: `Hapus skenario simulasi "${sc.name}" secara permanen?`,
+          confirmLabel: 'Hapus',
+          danger: true,
+          onConfirm: () => {
+            Store.state.scenarios = Store.state.scenarios.filter(s => s.id !== id);
+            this.selectedIds.delete(id);
+            Store.save();
+            this.render();
+            UI.toast('Riwayat skenario telah dihapus.', 'warning');
+          }
+        });
+      }
+    };
+
+    /* --- 9H. SETTINGS VIEW --- */
+    const SettingsView = {
+      draftCategories: [],
+
+      render() {
+        const s = Store.state.settings;
+        document.getElementById('set-school-name').value = s.schoolName;
+        document.getElementById('set-teacher-name').value = s.teacherName;
+        document.getElementById('set-subject').value = s.subject;
+        document.getElementById('set-class-name').value = s.className;
+        document.getElementById('set-semester').value = s.semester;
+        document.getElementById('set-academic-year').value = s.academicYear;
+        document.getElementById('set-default-kkm').value = s.defaultKkm;
+        document.getElementById('set-default-rounding').value = String(s.defaultRounding);
+        const gasInput = document.getElementById('set-gas-url');
+        if (gasInput) gasInput.value = GasSync.getUrl();
+        GitHubSync.populateFields();
+
+        this.draftCategories = JSON.parse(JSON.stringify(s.categories));
+        document.getElementById('categories-error').classList.add('hidden');
+        this.renderCategoriesEditor();
+      },
+
+      saveGeneral(e) {
+        e.preventDefault();
+        const kkm = Utils.parseStrictNumber(document.getElementById('set-default-kkm').value);
+        if (Number.isNaN(kkm) || kkm < 0 || kkm > 100) {
+          UI.toast('KKM default harus antara 0 dan 100.', 'danger');
+          return;
+        }
+        Store.state.settings.schoolName = document.getElementById('set-school-name').value.trim();
+        Store.state.settings.teacherName = document.getElementById('set-teacher-name').value.trim();
+        Store.state.settings.subject = document.getElementById('set-subject').value.trim();
+        Store.state.settings.className = document.getElementById('set-class-name').value.trim();
+        Store.state.settings.semester = document.getElementById('set-semester').value;
+        Store.state.settings.academicYear = document.getElementById('set-academic-year').value.trim();
+        Store.state.settings.defaultKkm = kkm;
+        Store.state.settings.defaultRounding = Number(document.getElementById('set-default-rounding').value);
+
+        Store.save();
+        UI.syncGlobalChrome();
+        UI.toast('Pengaturan umum berhasil disimpan.', 'success');
+      },
+
+      syncDraftFromDom() {
+        const labels = [...document.querySelectorAll('.cat-label')];
+        const mins = [...document.querySelectorAll('.cat-min')];
+        const maxs = [...document.querySelectorAll('.cat-max')];
+        const colors = [...document.querySelectorAll('.cat-color')];
+        if (!labels.length) return;
+        this.draftCategories = labels.map((el, i) => ({
+          id: this.draftCategories[i]?.id || Utils.uid('cat'),
+          label: el.value,
+          min: mins[i].value,
+          max: maxs[i].value,
+          color: colors[i].value
+        }));
+      },
+
+      renderCategoriesEditor() {
+        const cats = this.draftCategories;
+        const container = document.getElementById('categories-editor');
+        container.innerHTML = cats.map((c, idx) => `
+          <div class="grid grid-cols-12 gap-2 items-center p-2 rounded bg-slate-50 border border-slate-200">
+            <div class="col-span-4">
+              <input type="text" class="form-input py-1 text-xs cat-label" data-idx="${idx}" value="${Utils.escapeHtml(c.label)}" placeholder="Nama Kategori" oninput="SettingsView.syncDraftFromDom()" />
+            </div>
+            <div class="col-span-3">
+              <input type="number" step="0.01" min="0" max="100" class="form-input py-1 text-xs num cat-min" data-idx="${idx}" value="${Utils.escapeHtml(c.min)}" oninput="SettingsView.syncDraftFromDom()" />
+            </div>
+            <div class="col-span-3">
+              <input type="number" step="0.01" min="0" max="100" class="form-input py-1 text-xs num cat-max" data-idx="${idx}" value="${Utils.escapeHtml(c.max)}" oninput="SettingsView.syncDraftFromDom()" />
+            </div>
+            <div class="col-span-2 flex items-center justify-center gap-1.5">
+              <input type="color" class="w-6 h-6 rounded cursor-pointer border-0 cat-color" data-idx="${idx}" value="${Utils.escapeHtml(c.color)}" oninput="SettingsView.syncDraftFromDom()" />
+              <button type="button" onclick="SettingsView.removeCategoryRow(${idx})" class="p-1 text-slate-400 hover:text-rose-600" title="Hapus baris" ${cats.length <= 2 ? 'disabled' : ''}>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      addCategoryRow() {
+        this.syncDraftFromDom();
+        this.draftCategories.push({
+          id: Utils.uid('cat'),
+          label: 'Kategori Baru',
+          min: 0,
+          max: 0,
+          color: '#64748B'
+        });
+        this.renderCategoriesEditor();
+      },
+
+      removeCategoryRow(idx) {
+        this.syncDraftFromDom();
+        if (this.draftCategories.length <= 2) {
+          UI.toast('Minimal harus terdapat 2 kategori nilai.', 'warning');
+          return;
+        }
+        this.draftCategories.splice(idx, 1);
+        this.renderCategoriesEditor();
+      },
+
+      saveCategories() {
+        this.syncDraftFromDom();
+        const errEl = document.getElementById('categories-error');
+
+        const updated = this.draftCategories.map(c => ({
+          id: c.id || Utils.uid('cat'),
+          label: String(c.label || '').trim(),
+          min: Utils.parseStrictNumber(c.min),
+          max: Utils.parseStrictNumber(c.max),
+          color: c.color || '#64748B'
+        }));
+
+        for (const c of updated) {
+          if (!c.label) return this.showCatErr('Nama kategori tidak boleh kosong.');
+          if (Number.isNaN(c.min) || Number.isNaN(c.max) || c.min < 0 || c.max > 100 || c.min > c.max) {
+            return this.showCatErr(`Rentang kategori "${c.label}" tidak valid (0–100, Min ≤ Max).`);
+          }
+        }
+        const sorted = updated.slice().sort((a, b) => a.min - b.min);
+        if (!sorted.length || sorted[0].min !== 0 || sorted[sorted.length - 1].max !== 100) {
+          return this.showCatErr('Kategori harus mencakup seluruh rentang nilai 0–100.');
+        }
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i].min <= sorted[i - 1].max) {
+            return this.showCatErr(`Rentang kategori "${sorted[i - 1].label}" (${sorted[i - 1].min}–${sorted[i - 1].max}) tumpang tindih dengan "${sorted[i].label}" (${sorted[i].min}–${sorted[i].max}).`);
+          }
+          if (sorted[i].min > sorted[i - 1].max + 0.0100001) {
+            return this.showCatErr(`Terdapat celah rentang antara "${sorted[i - 1].label}" dan "${sorted[i].label}".`);
+          }
+        }
+
+        errEl.classList.add('hidden');
+        Store.state.settings.categories = updated;
+        this.draftCategories = JSON.parse(JSON.stringify(updated));
+        Store.save();
+        UI.toast('Kategori nilai berhasil disimpan.', 'success');
+      },
+
+      showCatErr(msg) {
+        const errEl = document.getElementById('categories-error');
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      },
+
+      resetCategories() {
+        this.draftCategories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        Store.state.settings.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        Store.save();
+        document.getElementById('categories-error').classList.add('hidden');
+        this.renderCategoriesEditor();
+        UI.toast('Kategori nilai dikembalikan ke default.', 'info');
+      }
+    };
+
+    /* =========================================================
+       11B. GITHUB REPOSITORY SYNC & VERCEL DEPLOYMENT HELPER
+       ========================================================= */
+    const GitHubSync = {
+      STORAGE_KEY: 'edugrade_github_vercel_cfg',
+
+      getConfig() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          return raw ? JSON.parse(raw) : { owner: '', repo: '', branch: 'main', path: 'data/edugrade-db.json', token: '', vercelUrl: '' };
+        } catch {
+          return { owner: '', repo: '', branch: 'main', path: 'data/edugrade-db.json', token: '', vercelUrl: '' };
+        }
+      },
+
+      saveConfig() {
+        const cfg = {
+          owner: (document.getElementById('set-gh-owner')?.value || '').trim(),
+          repo: (document.getElementById('set-gh-repo')?.value || '').trim(),
+          branch: (document.getElementById('set-gh-branch')?.value || 'main').trim() || 'main',
+          path: (document.getElementById('set-gh-path')?.value || 'data/edugrade-db.json').trim().replace(/^\/+/, '') || 'data/edugrade-db.json',
+          token: (document.getElementById('set-gh-token')?.value || '').trim(),
+          vercelUrl: (document.getElementById('set-vercel-url')?.value || '').trim()
+        };
+        try {
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(cfg));
+        } catch (err) {
+          console.warn('Gagal menyimpan konfigurasi GitHub:', err);
+        }
+        return cfg;
+      },
+
+      populateFields() {
+        const cfg = this.getConfig();
+        if (document.getElementById('set-gh-owner')) document.getElementById('set-gh-owner').value = cfg.owner || '';
+        if (document.getElementById('set-gh-repo')) document.getElementById('set-gh-repo').value = cfg.repo || '';
+        if (document.getElementById('set-gh-branch')) document.getElementById('set-gh-branch').value = cfg.branch || 'main';
+        if (document.getElementById('set-gh-path')) document.getElementById('set-gh-path').value = cfg.path || 'data/edugrade-db.json';
+        if (document.getElementById('set-gh-token')) document.getElementById('set-gh-token').value = cfg.token || '';
+        if (document.getElementById('set-vercel-url')) document.getElementById('set-vercel-url').value = cfg.vercelUrl || '';
+      },
+
+      setStatus(msg, tone = 'neutral') {
+        const box = document.getElementById('gh-status-box');
+        if (!box) return;
+        const styles = {
+          neutral: 'text-slate-600 bg-slate-50 border-slate-200',
+          loading: 'text-blue-800 bg-blue-50 border-blue-200',
+          success: 'text-green-800 bg-green-50 border-green-200',
+          error:   'text-rose-800 bg-rose-50 border-rose-200'
+        };
+        box.className = `text-xs border rounded p-2.5 ${styles[tone] || styles.neutral}`;
+        box.textContent = msg;
+      },
+
+      setBusy(busy) {
+        ['btn-gh-test', 'btn-gh-push', 'btn-gh-pull'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = busy;
+        });
+      },
+
+      validate() {
+        const cfg = this.saveConfig();
+        if (!cfg.owner || !cfg.repo || !cfg.token) {
+          this.setStatus('Lengkapi Owner GitHub, Nama Repositori, dan Personal Access Token terlebih dahulu.', 'error');
+          UI.toast('Konfigurasi GitHub belum lengkap.', 'warning');
+          return null;
+        }
+        return cfg;
+      },
+
+      encodeBase64Utf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        return btoa(binary);
+      },
+
+      decodeBase64Utf8(b64) {
+        const cleaned = String(b64 || '').replace(/\s+/g, '');
+        const binary = atob(cleaned);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      },
+
+      headers(token) {
+        return {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Content-Type': 'application/json'
+        };
+      },
+
+      async testConnection() {
+        const cfg = this.validate();
+        if (!cfg) return;
+        this.setBusy(true);
+        this.setStatus('Menghubungi GitHub REST API...', 'loading');
+        try {
+          const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {
+            headers: this.headers(cfg.token)
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+          this.setStatus(`Terhubung ke repositori "${data.full_name}" (branch default: ${data.default_branch}, visibilitas: ${data.private ? 'Private' : 'Public'}).`, 'success');
+          UI.toast('Koneksi ke repositori GitHub berhasil!', 'success');
+        } catch (err) {
+          this.setStatus(`Gagal terhubung ke GitHub: ${err.message}`, 'error');
+          UI.toast('Gagal terhubung ke GitHub.', 'danger');
+        } finally {
+          this.setBusy(false);
+        }
+      },
+
+      async pushData() {
+        const cfg = this.validate();
+        if (!cfg) return;
+        this.setBusy(true);
+        this.setStatus(`Menyimpan database ke ${cfg.owner}/${cfg.repo}/${cfg.path}...`, 'loading');
+        try {
+          const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+          let sha = undefined;
+
+          const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, {
+            headers: this.headers(cfg.token)
+          });
+          if (checkRes.ok) {
+            const existing = await checkRes.json();
+            sha = existing.sha;
+          } else if (checkRes.status !== 404) {
+            const errJson = await checkRes.json();
+            throw new Error(errJson.message || `Gagal memeriksa file (${checkRes.status})`);
+          }
+
+          const payload = {
+            message: `chore(edugrade): sync database (${Store.state.students.length} siswa) - ${new Date().toISOString()}`,
+            content: this.encodeBase64Utf8(JSON.stringify(Store.state, null, 2)),
+            branch: cfg.branch
+          };
+          if (sha) payload.sha = sha;
+
+          const putRes = await fetch(apiUrl, {
+            method: 'PUT',
+            headers: this.headers(cfg.token),
+            body: JSON.stringify(payload)
+          });
+          const putJson = await putRes.json();
+          if (!putRes.ok) throw new Error(putJson.message || `HTTP ${putRes.status}`);
+
+          const shortSha = (putJson.commit?.sha || '').slice(0, 7);
+          this.setStatus(`Berhasil push ke GitHub (${cfg.path} @ ${cfg.branch}, commit ${shortSha}) pada ${Utils.fmtDate(new Date().toISOString())}.`, 'success');
+          UI.toast('Data EduGrade berhasil di-push ke GitHub.', 'success');
+        } catch (err) {
+          this.setStatus(`Gagal push ke GitHub: ${err.message}`, 'error');
+          UI.toast('Gagal push data ke GitHub.', 'danger');
+        } finally {
+          this.setBusy(false);
+        }
+      },
+
+      async pullData() {
+        const cfg = this.validate();
+        if (!cfg) return;
+        this.setBusy(true);
+        this.setStatus(`Mengambil file ${cfg.path} dari GitHub...`, 'loading');
+        try {
+          const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
+          const res = await fetch(apiUrl, { headers: this.headers(cfg.token) });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.message || `HTTP ${res.status}`);
+
+          const rawText = this.decodeBase64Utf8(json.content);
+          const parsed = JSON.parse(rawText);
+          const normalized = Store.validateBackupData(parsed);
+
+          this.setBusy(false);
+          UI.confirm({
+            title: 'Konfirmasi Pull Data dari GitHub',
+            message: `Ditemukan ${normalized.students.length} siswa dan ${normalized.scenarios.length} skenario pada "${cfg.owner}/${cfg.repo}/${cfg.path}". Data lokal di browser ini akan digantikan. Lanjutkan?`,
+            confirmLabel: 'Ganti dengan Data GitHub',
+            onConfirm: () => {
+              Store.state = normalized;
+              Store.save();
+              HistoryView.selectedIds.clear();
+              UI.syncGlobalChrome();
+              App.renderCurrentView();
+              this.setStatus(`Berhasil pull ${normalized.students.length} siswa dari GitHub pada ${Utils.fmtDate(new Date().toISOString())}.`, 'success');
+              UI.toast('Database berhasil ditarik dari GitHub.', 'success');
+            }
+          });
+        } catch (err) {
+          this.setBusy(false);
+          this.setStatus(`Gagal pull dari GitHub: ${err.message}`, 'error');
+          UI.toast('Gagal pull data dari GitHub.', 'danger');
+        }
+      }
+    };
+
+    const CloudDeploy = {
+      openLiveUrl() {
+        const url = (document.getElementById('set-vercel-url')?.value || '').trim();
+        if (!url || !/^https?:\/\//i.test(url)) {
+          UI.toast('Masukkan URL Vercel yang valid (contoh: https://edugrade.vercel.app).', 'warning');
+          return;
+        }
+        window.open(url, '_blank', 'noopener,noreferrer');
+      },
+
+      downloadBundle() {
+        const vercelConfig = {
+          $schema: 'https://openapi.vercel.sh/vercel.json',
+          cleanUrls: true,
+          trailingSlash: false,
+          headers: [
+            {
+              source: '/(.*)',
+              headers: [
+                { key: 'X-Content-Type-Options', value: 'nosniff' },
+                { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+                { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
+              ]
+            }
+          ]
+        };
+        Utils.downloadFile(JSON.stringify(vercelConfig, null, 2), 'vercel.json', 'application/json');
+        UI.toast('File konfigurasi vercel.json berhasil diunduh.', 'success');
+      },
+
+      openDeployGuide() {
+        UI.openModal({
+          title: 'Panduan Publikasi Online ke GitHub & Vercel',
+          size: 'modal-lg',
+          bodyHtml: `
+            <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+              <div class="p-3 rounded bg-blue-50 border border-blue-200 text-blue-950">
+                <strong>Arsitektur Siap Online:</strong> EduGrade dirancang sebagai <em>Zero-Build Static Web App</em> sehingga dapat langsung dideploy ke Vercel dalam hitungan detik tanpa proses kompilasi yang rumit.
+              </div>
+              <ol class="list-decimal pl-5 space-y-2">
+                <li><strong>Siapkan Repositori GitHub:</strong> Buat repositori baru di GitHub (misalnya <code>edugrade-app</code>), lalu unggah <code>index.html</code> dan <code>vercel.json</code>.</li>
+                <li><strong>Hubungkan ke Vercel:</strong> Buka <a href="https://vercel.com/new" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-semibold">vercel.com/new</a>, pilih <em>Import Git Repository</em>, pilih repositori <code>edugrade-app</code>, biarkan <em>Framework Preset: Other</em>, lalu klik <strong>Deploy</strong>.</li>
+                <li><strong>Sinkronisasi Data Lintas Perangkat (Opsional):</strong> Setelah aplikasi memiliki URL <code>https://...vercel.app</code>, masukkan <em>GitHub Personal Access Token</em> pada halaman Pengaturan agar seluruh guru/operator dapat melakukan <strong>Push/Pull</strong> database siswa secara terpusat ke repositori GitHub.</li>
+              </ol>
+              <div class="p-2.5 rounded bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto">
+                <div>git init</div>
+                <div>git add index.html vercel.json README.md</div>
+                <div>git commit -m "feat: deploy EduGrade Smart Grade Adjuster"</div>
+                <div>git branch -M main</div>
+                <div>git remote add origin https://github.com/USERNAME/edugrade-app.git</div>
+                <div>git push -u origin main</div>
+              </div>
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="CloudDeploy.downloadBundle()">Unduh vercel.json</button>
+            <a href="https://vercel.com/new" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Buka Vercel Import</a>
+            <button type="button" class="btn btn-navy btn-sm" onclick="UI.closeModal()">Tutup</button>
+          `
+        });
+      }
+    };
+
+    /* =========================================================
+       12. MAIN APP CONTROLLER
+       ========================================================= */
+    const App = {
+      init() {
+        Store.init();
+        UI.syncGlobalChrome();
+
+        const collapseBtn = document.getElementById('btn-collapse-sidebar');
+        if (collapseBtn) {
+          collapseBtn.addEventListener('click', () => {
+            const sb = document.getElementById('sidebar');
+            const mw = document.getElementById('main-wrapper');
+            sb.classList.toggle('collapsed');
+            mw.classList.toggle('sidebar-collapsed');
+          });
+        }
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && document.getElementById('modal-overlay')?.classList.contains('open')) {
+            UI.closeModal();
+          }
+        });
+
+        this.renderCurrentView();
+      },
+
+      renderCurrentView() {
+        switch (Router.current) {
+          case 'dashboard':    DashboardView.render(); break;
+          case 'students':     StudentsView.render(); break;
+          case 'input-scores': InputScoresView.initDrafts(); InputScoresView.render(); break;
+          case 'adjuster':     AdjusterView.initForm(); break;
+          case 'ranking':      RankingView.render(); break;
+          case 'analytics':    AnalyticsView.render(); break;
+          case 'history':      HistoryView.render(); break;
+          case 'settings':     SettingsView.render(); break;
+        }
+      },
+
+      promptClearDemoData() {
+        UI.confirm({
+          title: 'Hapus Data Demo & Mulai Baru',
+          message: 'Seluruh 24 data siswa demo akan dihapus agar Anda dapat memasukkan atau mengimpor data siswa kelas Anda sendiri. Lanjutkan?',
+          confirmLabel: 'Hapus Data Demo',
+          danger: true,
+          onConfirm: () => {
+            Store.state.students = [];
+            Store.state.isDemo = false;
+            Store.save();
+            UI.syncGlobalChrome();
+            this.renderCurrentView();
+            UI.toast('Data demo telah dihapus. Silakan tambah atau import data siswa Anda.', 'info');
+          }
+        });
+      },
+
+      promptLoadDemoData() {
+        UI.confirm({
+          title: 'Muat Data Demo (24 Siswa)',
+          message: 'Data siswa saat ini akan diganti dengan 24 siswa demo bawaan (nilai 48–92). Pastikan Anda sudah melakukan Backup JSON jika memiliki data asli.',
+          confirmLabel: 'Muat Data Demo',
+          onConfirm: () => {
+            Store.state.students = createDemoStudents();
+            Store.state.isDemo = true;
+            Store.save();
+            UI.syncGlobalChrome();
+            this.renderCurrentView();
+            UI.toast('24 data siswa demo berhasil dimuat.', 'success');
+          }
+        });
+      },
+
+      openDoubleDeleteModal() {
+        UI.openModal({
+          title: 'Hapus Seluruh Data (Konfirmasi Ganda)',
+          bodyHtml: `
+            <div class="space-y-3 text-xs">
+              <div class="p-3 rounded bg-rose-50 border border-rose-200 text-rose-800">
+                <strong>Peringatan:</strong> Tindakan ini akan menghapus seluruh data siswa, riwayat skenario simulasi, dan mengembalikan pengaturan ke awal. Data lokal yang dihapus tidak dapat dikembalikan kecuali Anda memiliki Backup JSON.
+              </div>
+              <button type="button" onclick="ImportExport.backupJSON()" class="btn btn-outline btn-sm w-full">1. Unduh Backup JSON Terlebih Dahulu (Disarankan)</button>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">2. Ketik <code>HAPUS SEMUA</code> untuk konfirmasi:</label>
+                <input type="text" id="double-delete-confirm-input" class="form-input" placeholder="HAPUS SEMUA" oninput="document.getElementById('btn-exec-wipe').disabled = (this.value.trim() !== 'HAPUS SEMUA')" />
+              </div>
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
+            <button type="button" id="btn-exec-wipe" class="btn btn-danger btn-sm" disabled onclick="App.executeWipeAll()">Hapus Permanen</button>
+          `
+        });
+      },
+
+      executeWipeAll() {
+        Store.state = {
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          isDemo: false,
+          students: [],
+          scenarios: [],
+          activeConfig: { ...DEFAULT_ADJUSTER_CONFIG },
+          settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+        };
+        HistoryView.selectedIds.clear();
+        Store.save();
+        UI.closeModal();
+        UI.syncGlobalChrome();
+        this.renderCurrentView();
+        UI.toast('Seluruh data lokal telah dihapus bersih.', 'warning');
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      App.init();
+    });
+  </script>
+</body>
+</html>
