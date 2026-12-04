@@ -1331,6 +1331,7 @@
               </div>
             </div>
 
+            <!-- Google Apps Script Backend Integration Panel -->
             <div class="panel p-4 space-y-4">
               <div class="border-b border-slate-200 pb-2.5">
                 <h2 class="text-sm font-bold text-[#172033]">Integrasi Backend Google Apps Script (Google Sheets)</h2>
@@ -1353,61 +1354,7 @@
               </div>
             </div>
 
-            <!-- GitHub & Vercel Cloud Integration Panel -->
-            <div class="panel p-4 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-                <div>
-                  <h2 class="text-sm font-bold text-[#172033]">Integrasi GitHub & Deployment Online Vercel</h2>
-                  <p class="text-xs text-slate-500">Simpan database JSON langsung ke repositori GitHub & publikasikan aplikasi secara online ke Vercel</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="CloudDeploy.openDeployGuide()" class="btn btn-navy btn-sm">Panduan Deploy Vercel</button>
-                  <button type="button" onclick="CloudDeploy.downloadBundle()" class="btn btn-gold btn-sm">Unduh Paket Deploy</button>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Owner / Username GitHub</label>
-                  <input type="text" id="set-gh-owner" class="form-input text-xs" placeholder="contoh: ahmadfauzi" oninput="GitHubSync.saveConfig()" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Repositori</label>
-                  <input type="text" id="set-gh-repo" class="form-input text-xs" placeholder="contoh: edugrade-app" oninput="GitHubSync.saveConfig()" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Branch & Path File Data</label>
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <input type="text" id="set-gh-branch" class="form-input text-xs" value="main" placeholder="main" oninput="GitHubSync.saveConfig()" />
-                    <input type="text" id="set-gh-path" class="form-input font-mono text-xs" value="data/edugrade-db.json" placeholder="data/db.json" oninput="GitHubSync.saveConfig()" />
-                  </div>
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">GitHub Personal Access Token</label>
-                  <input type="password" id="set-gh-token" class="form-input font-mono text-xs" placeholder="ghp_xxxxxxxxxxxx" oninput="GitHubSync.saveConfig()" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
-                <div class="lg:col-span-6">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">URL Aplikasi Online (Vercel Production URL)</label>
-                  <div class="flex gap-2">
-                    <input type="url" id="set-vercel-url" class="form-input font-mono text-xs" placeholder="https://edugrade-anda.vercel.app" oninput="GitHubSync.saveConfig()" />
-                    <button type="button" onclick="CloudDeploy.openLiveUrl()" class="btn btn-outline btn-sm">Buka Live</button>
-                  </div>
-                </div>
-                <div class="lg:col-span-6 flex flex-wrap gap-2">
-                  <button type="button" id="btn-gh-test" onclick="GitHubSync.testConnection()" class="btn btn-outline btn-sm flex-1">Uji Repo GitHub</button>
-                  <button type="button" id="btn-gh-push" onclick="GitHubSync.pushData()" class="btn btn-primary btn-sm flex-1">Push ke GitHub</button>
-                  <button type="button" id="btn-gh-pull" onclick="GitHubSync.pullData()" class="btn btn-navy btn-sm flex-1">Pull dari GitHub</button>
-                </div>
-              </div>
-
-              <div id="gh-status-box" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded p-2.5">
-                Status GitHub: Masukkan Owner, Nama Repo, dan Personal Access Token (izin <code>repo</code> / <code>Contents: Read & Write</code>) untuk menyinkronkan data lintas perangkat setelah aplikasi online di Vercel.
-              </div>
-            </div>
-
+            <!-- Local Storage & Backup Panel -->
             <div class="panel p-4 space-y-4">
               <div class="border-b border-slate-200 pb-2.5">
                 <h2 class="text-sm font-bold text-[#172033]">Penyimpanan Lokal, Backup & Manajemen Data</h2>
@@ -1416,7 +1363,7 @@
 
               <div class="p-3 rounded bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
                 <div class="font-semibold">Pemberitahuan Penyimpanan Lokal (LocalStorage)</div>
-                <p>Data EduGrade disimpan secara otomatis hanya pada <strong>browser dan perangkat yang sedang digunakan</strong>. Aplikasi ini tidak menyediakan autentikasi pengguna maupun sinkronisasi cloud multi-perangkat. Lakukan <strong>Backup JSON</strong> secara berkala sebelum membersihkan cache browser atau berpindah perangkat.</p>
+                <p>Data EduGrade disimpan secara otomatis pada <strong>browser dan perangkat yang sedang digunakan</strong>, serta dapat disinkronkan ke Google Sheets melalui integrasi di atas. Lakukan <strong>Backup JSON</strong> secara berkala sebagai cadangan offline tambahan.</p>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2197,7 +2144,7 @@
       ranking:        { title: 'Ranking Kelas', subtitle: 'Peringkat siswa berdasarkan competition ranking (1, 2, 2, 4)' },
       analytics:      { title: 'Analisis Nilai', subtitle: 'Statistik deskriptif dan distribusi capaian kompetensi kelas' },
       history:        { title: 'Riwayat Perubahan', subtitle: 'Arsip skenario simulasi dan perbandingan antar skenario' },
-      settings:       { title: 'Pengaturan', subtitle: 'Identitas sekolah, kategori nilai, dan manajemen data lokal' }
+      settings:       { title: 'Pengaturan', subtitle: 'Identitas sekolah, kategori nilai, sinkronisasi Sheets, dan manajemen data lokal' }
     };
 
     const Router = {
@@ -3558,7 +3505,6 @@
         document.getElementById('set-default-rounding').value = String(s.defaultRounding);
         const gasInput = document.getElementById('set-gas-url');
         if (gasInput) gasInput.value = GasSync.getUrl();
-        GitHubSync.populateFields();
 
         this.draftCategories = JSON.parse(JSON.stringify(s.categories));
         document.getElementById('categories-error').classList.add('hidden');
@@ -3702,49 +3648,255 @@
     };
 
     /* =========================================================
-       11B. GITHUB REPOSITORY SYNC & VERCEL DEPLOYMENT HELPER
+       10. IMPORT, EXPORT & PRINT CONTROLLER
        ========================================================= */
-    const GitHubSync = {
-      STORAGE_KEY: 'edugrade_github_vercel_cfg',
+    const ImportExport = {
+      exportStudents(format = 'csv') {
+        const cfg = Store.state.activeConfig;
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+        const rows = sim.results.map((r, i) => ({
+          No: i + 1,
+          NIS: r.nis,
+          Nama: r.name,
+          Kelas: r.className,
+          'Nilai Asli': r.originalScore ?? '',
+          'Nilai Simulasi': r.adjustedScore ?? '',
+          Selisih: r.difference ?? '',
+          'Rank Asli': r.originalRank ?? '',
+          'Rank Simulasi': r.adjustedRank ?? '',
+          'Status KKM': r.originalScore === null ? 'Belum Dinilai' : (r.passedKkmAdj ? 'Tuntas' : 'Belum Tuntas')
+        }));
 
-      getConfig() {
-        try {
-          const raw = localStorage.getItem(this.STORAGE_KEY);
-          return raw ? JSON.parse(raw) : { owner: '', repo: '', branch: 'main', path: 'data/edugrade-db.json', token: '', vercelUrl: '' };
-        } catch {
-          return { owner: '', repo: '', branch: 'main', path: 'data/edugrade-db.json', token: '', vercelUrl: '' };
+        const stamp = new Date().toISOString().slice(0, 10);
+        if (format === 'xlsx' && typeof window.XLSX !== 'undefined') {
+          const ws = window.XLSX.utils.json_to_sheet(rows);
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Nilai_EduGrade');
+          window.XLSX.writeFile(wb, `EduGrade_Data_Nilai_${stamp}.xlsx`);
+          UI.toast('File XLSX berhasil diunduh.', 'success');
+          return;
         }
+
+        const headers = Object.keys(rows[0] || { No: '', NIS: '', Nama: '', Kelas: '', 'Nilai Asli': '' });
+        const csvLines = [
+          headers.join(','),
+          ...rows.map(row => headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        Utils.downloadFile('\uFEFF' + csvLines.join('\r\n'), `EduGrade_Data_Nilai_${stamp}.csv`, 'text/csv;charset=utf-8;');
+        UI.toast('File CSV berhasil diunduh.', 'success');
       },
 
-      saveConfig() {
-        const cfg = {
-          owner: (document.getElementById('set-gh-owner')?.value || '').trim(),
-          repo: (document.getElementById('set-gh-repo')?.value || '').trim(),
-          branch: (document.getElementById('set-gh-branch')?.value || 'main').trim() || 'main',
-          path: (document.getElementById('set-gh-path')?.value || 'data/edugrade-db.json').trim().replace(/^\/+/, '') || 'data/edugrade-db.json',
-          token: (document.getElementById('set-gh-token')?.value || '').trim(),
-          vercelUrl: (document.getElementById('set-vercel-url')?.value || '').trim()
+      openExportModal() {
+        UI.openModal({
+          title: 'Export Hasil Simulasi Nilai',
+          bodyHtml: `
+            <div class="space-y-3 text-xs text-slate-600">
+              <p>Pilih format berkas untuk mengunduh hasil simulasi nilai aktif beserta perbandingan nilai asli dan peringkat:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <button type="button" onclick="UI.closeModal(); ImportExport.exportStudents('xlsx');" class="btn btn-primary">Excel (.XLSX)</button>
+                <button type="button" onclick="UI.closeModal(); ImportExport.exportStudents('csv');" class="btn btn-outline">CSV (.CSV)</button>
+                <button type="button" onclick="UI.closeModal(); ImportExport.printReport();" class="btn btn-navy">Cetak / PDF</button>
+              </div>
+            </div>
+          `,
+          footerHtml: `<button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Tutup</button>`
+        });
+      },
+
+      openImportModal() {
+        UI.openModal({
+          title: 'Import Data Siswa (CSV / XLSX)',
+          bodyHtml: `
+            <div class="space-y-3 text-xs text-slate-600">
+              <p>Unggah file <strong>.csv</strong> atau <strong>.xlsx</strong> dengan kolom header: <code>NIS</code>, <code>Nama</code>, <code>Kelas</code>, <code>JK</code> (opsional), dan <code>Nilai</code> (opsional, 0–100).</p>
+              <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" class="form-input" onchange="ImportExport.handleImportFile(event)" />
+              <div id="import-status-info" class="p-2.5 rounded bg-slate-50 border border-slate-200">Pilih berkas CSV atau Excel untuk memulai impor.</div>
+            </div>
+          `,
+          footerHtml: `<button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Tutup</button>`
+        });
+      },
+
+      handleImportFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const info = document.getElementById('import-status-info');
+        info.textContent = 'Membaca berkas...';
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            let rows = [];
+            if (typeof window.XLSX !== 'undefined') {
+              const wb = window.XLSX.read(e.target.result, { type: 'array' });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              rows = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
+            } else {
+              const text = new TextDecoder().decode(e.target.result);
+              const lines = text.split(/\r?\n/).filter(l => l.trim());
+              const headers = lines[0].split(/,|;/).map(h => h.trim().replace(/^"|"$/g, ''));
+              rows = lines.slice(1).map(line => {
+                const cols = line.split(/,|;/).map(c => c.trim().replace(/^"|"$/g, ''));
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h] = cols[idx] ?? ''; });
+                return obj;
+              });
+            }
+
+            const now = new Date().toISOString();
+            const existingByNis = new Map(Store.state.students.map(s => [s.nis.toLowerCase(), s]));
+            let added = 0;
+            let updated = 0;
+
+            rows.forEach(r => {
+              const keys = Object.keys(r);
+              const getCol = (names) => {
+                const k = keys.find(key => names.includes(key.trim().toLowerCase()));
+                return k ? r[k] : '';
+              };
+              const nis = String(getCol(['nis', 'nomor induk'])).trim();
+              const name = String(getCol(['nama', 'nama siswa', 'name'])).trim();
+              const className = String(getCol(['kelas', 'class', 'classname']) || Store.state.settings.className).trim();
+              const gender = String(getCol(['jk', 'jenis kelamin', 'gender'])).trim().toUpperCase();
+              const rawScore = getCol(['nilai', 'nilai asli', 'score', 'originalscore']);
+              const score = Utils.parseScore(rawScore);
+
+              if (!nis || !name) return;
+              const validScore = Number.isNaN(score) ? null : score;
+
+              if (existingByNis.has(nis.toLowerCase())) {
+                const st = existingByNis.get(nis.toLowerCase());
+                st.name = name;
+                st.className = className;
+                if (gender === 'L' || gender === 'P') st.gender = gender;
+                if (validScore !== null) st.originalScore = validScore;
+                st.updatedAt = now;
+                updated++;
+              } else {
+                Store.state.students.push({
+                  id: Utils.uid('std'),
+                  nis, name, className,
+                  gender: (gender === 'L' || gender === 'P') ? gender : '',
+                  originalScore: validScore,
+                  createdAt: now,
+                  updatedAt: now
+                });
+                added++;
+              }
+            });
+
+            if (added > 0 || updated > 0) {
+              Store.state.isDemo = false;
+              Store.save();
+              UI.syncGlobalChrome();
+              App.renderCurrentView();
+              UI.closeModal();
+              UI.toast(`Import selesai: ${added} siswa ditambahkan, ${updated} siswa diperbarui.`, 'success');
+            } else {
+              info.innerHTML = '<span class="text-rose-700 font-semibold">Tidak ada baris valid dengan kolom NIS dan Nama yang ditemukan.</span>';
+            }
+          } catch (err) {
+            info.innerHTML = `<span class="text-rose-700 font-semibold">Gagal membaca berkas: ${Utils.escapeHtml(err.message)}</span>`;
+          }
         };
-        try {
-          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(cfg));
-        } catch (err) {
-          console.warn('Gagal menyimpan konfigurasi GitHub:', err);
-        }
-        return cfg;
+        reader.readAsArrayBuffer(file);
       },
 
-      populateFields() {
-        const cfg = this.getConfig();
-        if (document.getElementById('set-gh-owner')) document.getElementById('set-gh-owner').value = cfg.owner || '';
-        if (document.getElementById('set-gh-repo')) document.getElementById('set-gh-repo').value = cfg.repo || '';
-        if (document.getElementById('set-gh-branch')) document.getElementById('set-gh-branch').value = cfg.branch || 'main';
-        if (document.getElementById('set-gh-path')) document.getElementById('set-gh-path').value = cfg.path || 'data/edugrade-db.json';
-        if (document.getElementById('set-gh-token')) document.getElementById('set-gh-token').value = cfg.token || '';
-        if (document.getElementById('set-vercel-url')) document.getElementById('set-vercel-url').value = cfg.vercelUrl || '';
+      backupJSON() {
+        const stamp = new Date().toISOString().slice(0, 10);
+        Utils.downloadFile(JSON.stringify(Store.state, null, 2), `EduGrade_Backup_${stamp}.json`, 'application/json');
+        UI.toast('Backup JSON berhasil diunduh.', 'success');
+      },
+
+      restoreJSON(event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const normalized = Store.validateBackupData(parsed);
+            UI.confirm({
+              title: 'Konfirmasi Restore JSON',
+              message: `Memulihkan ${normalized.students.length} siswa dan ${normalized.scenarios.length} skenario dari berkas "${file.name}". Data lokal saat ini akan diganti. Lanjutkan?`,
+              confirmLabel: 'Restore Data',
+              onConfirm: () => {
+                Store.state = normalized;
+                Store.save();
+                HistoryView.selectedIds.clear();
+                UI.syncGlobalChrome();
+                App.renderCurrentView();
+                UI.toast('Database berhasil dipulihkan dari Backup JSON.', 'success');
+              }
+            });
+          } catch (err) {
+            UI.toast(`File backup tidak valid: ${err.message}`, 'danger');
+          }
+        };
+        reader.readAsText(file);
+      },
+
+      printReport() {
+        const s = Store.state.settings;
+        const cfg = Store.state.activeConfig;
+        const sim = GradeEngine.simulate(Store.state.students, cfg);
+        const rowsHtml = sim.results.map((r, i) => `
+          <tr>
+            <td style="text-align:center">${i + 1}</td>
+            <td>${Utils.escapeHtml(r.nis)}</td>
+            <td>${Utils.escapeHtml(r.name)}</td>
+            <td>${Utils.escapeHtml(r.className)}</td>
+            <td style="text-align:right">${r.originalScore ?? '-'}</td>
+            <td style="text-align:right"><strong>${r.adjustedScore !== null ? Utils.fmtNum(r.adjustedScore, cfg.rounding) : '-'}</strong></td>
+            <td style="text-align:center">${r.adjustedRank ? '#' + r.adjustedRank : '-'}</td>
+            <td>${r.originalScore === null ? '-' : (r.passedKkmAdj ? 'Tuntas' : 'Belum Tuntas')}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('print-report').innerHTML = `
+          <div style="border-bottom:2px solid #0B1228; padding-bottom:8px; margin-bottom:12px;">
+            <h2 style="margin:0; font-size:15pt;">${Utils.escapeHtml(s.schoolName)}</h2>
+            <p style="margin:3px 0 0; font-size:10pt;">Laporan Pengolahan & Simulasi Nilai — ${Utils.escapeHtml(s.subject)} (${Utils.escapeHtml(s.className)})</p>
+            <p style="margin:2px 0 0; font-size:9pt; color:#475569;">Tahun Pelajaran ${Utils.escapeHtml(s.academicYear)} • Semester ${Utils.escapeHtml(s.semester)} • KKM: ${cfg.kkm} • Guru: ${Utils.escapeHtml(s.teacherName)}</p>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>No</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>Nilai Asli</th><th>Nilai Simulasi</th><th>Peringkat</th><th>Status KKM</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+        window.print();
+      }
+    };
+
+    /* =========================================================
+       11. GOOGLE APPS SCRIPT (GOOGLE SHEETS) SYNC
+       ========================================================= */
+    const GasSync = {
+      URL_KEY: 'edugrade_gas_webapp_url',
+
+      getUrl() {
+        try {
+          return localStorage.getItem(this.URL_KEY) || '';
+        } catch {
+          return '';
+        }
+      },
+
+      saveUrl(url) {
+        try {
+          localStorage.setItem(this.URL_KEY, String(url || '').trim());
+        } catch (err) {
+          console.warn('Gagal menyimpan URL GAS:', err);
+        }
       },
 
       setStatus(msg, tone = 'neutral') {
-        const box = document.getElementById('gh-status-box');
+        const box = document.getElementById('gas-status-box');
         if (!box) return;
         const styles = {
           neutral: 'text-slate-600 bg-slate-50 border-slate-200',
@@ -3757,213 +3909,96 @@
       },
 
       setBusy(busy) {
-        ['btn-gh-test', 'btn-gh-push', 'btn-gh-pull'].forEach(id => {
+        ['btn-gas-test', 'btn-gas-push', 'btn-gas-pull'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.disabled = busy;
         });
       },
 
-      validate() {
-        const cfg = this.saveConfig();
-        if (!cfg.owner || !cfg.repo || !cfg.token) {
-          this.setStatus('Lengkapi Owner GitHub, Nama Repositori, dan Personal Access Token terlebih dahulu.', 'error');
-          UI.toast('Konfigurasi GitHub belum lengkap.', 'warning');
+      validateUrl() {
+        const url = this.getUrl();
+        if (!url || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+          this.setStatus('URL Web App tidak valid. Pastikan berawalan https://script.google.com/macros/s/.../exec', 'error');
+          UI.toast('URL Web App Google Apps Script belum valid.', 'warning');
           return null;
         }
-        return cfg;
-      },
-
-      encodeBase64Utf8(str) {
-        const bytes = new TextEncoder().encode(str);
-        let binary = '';
-        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        return btoa(binary);
-      },
-
-      decodeBase64Utf8(b64) {
-        const cleaned = String(b64 || '').replace(/\s+/g, '');
-        const binary = atob(cleaned);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
-      },
-
-      headers(token) {
-        return {
-          'Accept': 'application/vnd.github+json',
-          'Authorization': `Bearer ${token}`,
-          'X-GitHub-Api-Version': '2022-11-28',
-          'Content-Type': 'application/json'
-        };
+        return url;
       },
 
       async testConnection() {
-        const cfg = this.validate();
-        if (!cfg) return;
+        const url = this.validateUrl();
+        if (!url) return;
         this.setBusy(true);
-        this.setStatus('Menghubungi GitHub REST API...', 'loading');
+        this.setStatus('Menguji koneksi ke Google Apps Script...', 'loading');
         try {
-          const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`, {
-            headers: this.headers(cfg.token)
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
-          this.setStatus(`Terhubung ke repositori "${data.full_name}" (branch default: ${data.default_branch}, visibilitas: ${data.private ? 'Private' : 'Public'}).`, 'success');
-          UI.toast('Koneksi ke repositori GitHub berhasil!', 'success');
+          const res = await fetch(`${url}?action=ping`, { method: 'GET', redirect: 'follow' });
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error || 'Respons server tidak valid.');
+          this.setStatus(`Terhubung ke Spreadsheet "${json.spreadsheetName || 'Google Sheets'}" (${Utils.fmtDate(json.timestamp)}).`, 'success');
+          UI.toast('Koneksi ke Google Sheets berhasil!', 'success');
         } catch (err) {
-          this.setStatus(`Gagal terhubung ke GitHub: ${err.message}`, 'error');
-          UI.toast('Gagal terhubung ke GitHub.', 'danger');
+          this.setStatus(`Gagal terhubung: ${err.message}`, 'error');
+          UI.toast('Gagal terhubung ke Google Sheets.', 'danger');
         } finally {
           this.setBusy(false);
         }
       },
 
       async pushData() {
-        const cfg = this.validate();
-        if (!cfg) return;
+        const url = this.validateUrl();
+        if (!url) return;
         this.setBusy(true);
-        this.setStatus(`Menyimpan database ke ${cfg.owner}/${cfg.repo}/${cfg.path}...`, 'loading');
+        this.setStatus('Mengirim seluruh data ke Google Sheets...', 'loading');
         try {
-          const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
-          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
-          let sha = undefined;
-
-          const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, {
-            headers: this.headers(cfg.token)
+          const res = await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'push', data: Store.state })
           });
-          if (checkRes.ok) {
-            const existing = await checkRes.json();
-            sha = existing.sha;
-          } else if (checkRes.status !== 404) {
-            const errJson = await checkRes.json();
-            throw new Error(errJson.message || `Gagal memeriksa file (${checkRes.status})`);
-          }
-
-          const payload = {
-            message: `chore(edugrade): sync database (${Store.state.students.length} siswa) - ${new Date().toISOString()}`,
-            content: this.encodeBase64Utf8(JSON.stringify(Store.state, null, 2)),
-            branch: cfg.branch
-          };
-          if (sha) payload.sha = sha;
-
-          const putRes = await fetch(apiUrl, {
-            method: 'PUT',
-            headers: this.headers(cfg.token),
-            body: JSON.stringify(payload)
-          });
-          const putJson = await putRes.json();
-          if (!putRes.ok) throw new Error(putJson.message || `HTTP ${putRes.status}`);
-
-          const shortSha = (putJson.commit?.sha || '').slice(0, 7);
-          this.setStatus(`Berhasil push ke GitHub (${cfg.path} @ ${cfg.branch}, commit ${shortSha}) pada ${Utils.fmtDate(new Date().toISOString())}.`, 'success');
-          UI.toast('Data EduGrade berhasil di-push ke GitHub.', 'success');
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error || 'Gagal menyimpan data ke Sheets.');
+          this.setStatus(`Sinkronisasi berhasil: ${Store.state.students.length} siswa terkirim pada ${Utils.fmtDate(json.timestamp)}.`, 'success');
+          UI.toast('Data berhasil dikirim ke Google Sheets.', 'success');
         } catch (err) {
-          this.setStatus(`Gagal push ke GitHub: ${err.message}`, 'error');
-          UI.toast('Gagal push data ke GitHub.', 'danger');
+          this.setStatus(`Gagal mengirim data: ${err.message}`, 'error');
+          UI.toast('Gagal mengirim data ke Google Sheets.', 'danger');
         } finally {
           this.setBusy(false);
         }
       },
 
       async pullData() {
-        const cfg = this.validate();
-        if (!cfg) return;
+        const url = this.validateUrl();
+        if (!url) return;
         this.setBusy(true);
-        this.setStatus(`Mengambil file ${cfg.path} dari GitHub...`, 'loading');
+        this.setStatus('Mengambil data dari Google Sheets...', 'loading');
         try {
-          const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
-          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
-          const res = await fetch(apiUrl, { headers: this.headers(cfg.token) });
+          const res = await fetch(`${url}?action=pull`, { method: 'GET', redirect: 'follow' });
           const json = await res.json();
-          if (!res.ok) throw new Error(json.message || `HTTP ${res.status}`);
-
-          const rawText = this.decodeBase64Utf8(json.content);
-          const parsed = JSON.parse(rawText);
-          const normalized = Store.validateBackupData(parsed);
-
+          if (!json.ok) throw new Error(json.error || 'Gagal membaca data dari Sheets.');
+          const normalized = Store.validateBackupData(json.data);
           this.setBusy(false);
+
           UI.confirm({
-            title: 'Konfirmasi Pull Data dari GitHub',
-            message: `Ditemukan ${normalized.students.length} siswa dan ${normalized.scenarios.length} skenario pada "${cfg.owner}/${cfg.repo}/${cfg.path}". Data lokal di browser ini akan digantikan. Lanjutkan?`,
-            confirmLabel: 'Ganti dengan Data GitHub',
+            title: 'Konfirmasi Tarik Data dari Google Sheets',
+            message: `Ditemukan ${normalized.students.length} siswa dan ${normalized.scenarios.length} skenario pada Google Sheets. Data lokal saat ini akan diganti. Lanjutkan?`,
+            confirmLabel: 'Ganti dengan Data Sheets',
             onConfirm: () => {
               Store.state = normalized;
               Store.save();
               HistoryView.selectedIds.clear();
               UI.syncGlobalChrome();
               App.renderCurrentView();
-              this.setStatus(`Berhasil pull ${normalized.students.length} siswa dari GitHub pada ${Utils.fmtDate(new Date().toISOString())}.`, 'success');
-              UI.toast('Database berhasil ditarik dari GitHub.', 'success');
+              this.setStatus(`Berhasil menarik ${normalized.students.length} siswa dari Google Sheets pada ${Utils.fmtDate(new Date().toISOString())}.`, 'success');
+              UI.toast('Data berhasil ditarik dari Google Sheets.', 'success');
             }
           });
         } catch (err) {
           this.setBusy(false);
-          this.setStatus(`Gagal pull dari GitHub: ${err.message}`, 'error');
-          UI.toast('Gagal pull data dari GitHub.', 'danger');
+          this.setStatus(`Gagal menarik data: ${err.message}`, 'error');
+          UI.toast('Gagal menarik data dari Google Sheets.', 'danger');
         }
-      }
-    };
-
-    const CloudDeploy = {
-      openLiveUrl() {
-        const url = (document.getElementById('set-vercel-url')?.value || '').trim();
-        if (!url || !/^https?:\/\//i.test(url)) {
-          UI.toast('Masukkan URL Vercel yang valid (contoh: https://edugrade.vercel.app).', 'warning');
-          return;
-        }
-        window.open(url, '_blank', 'noopener,noreferrer');
-      },
-
-      downloadBundle() {
-        const vercelConfig = {
-          $schema: 'https://openapi.vercel.sh/vercel.json',
-          cleanUrls: true,
-          trailingSlash: false,
-          headers: [
-            {
-              source: '/(.*)',
-              headers: [
-                { key: 'X-Content-Type-Options', value: 'nosniff' },
-                { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-                { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
-              ]
-            }
-          ]
-        };
-        Utils.downloadFile(JSON.stringify(vercelConfig, null, 2), 'vercel.json', 'application/json');
-        UI.toast('File konfigurasi vercel.json berhasil diunduh.', 'success');
-      },
-
-      openDeployGuide() {
-        UI.openModal({
-          title: 'Panduan Publikasi Online ke GitHub & Vercel',
-          size: 'modal-lg',
-          bodyHtml: `
-            <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
-              <div class="p-3 rounded bg-blue-50 border border-blue-200 text-blue-950">
-                <strong>Arsitektur Siap Online:</strong> EduGrade dirancang sebagai <em>Zero-Build Static Web App</em> sehingga dapat langsung dideploy ke Vercel dalam hitungan detik tanpa proses kompilasi yang rumit.
-              </div>
-              <ol class="list-decimal pl-5 space-y-2">
-                <li><strong>Siapkan Repositori GitHub:</strong> Buat repositori baru di GitHub (misalnya <code>edugrade-app</code>), lalu unggah <code>index.html</code> dan <code>vercel.json</code>.</li>
-                <li><strong>Hubungkan ke Vercel:</strong> Buka <a href="https://vercel.com/new" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline font-semibold">vercel.com/new</a>, pilih <em>Import Git Repository</em>, pilih repositori <code>edugrade-app</code>, biarkan <em>Framework Preset: Other</em>, lalu klik <strong>Deploy</strong>.</li>
-                <li><strong>Sinkronisasi Data Lintas Perangkat (Opsional):</strong> Setelah aplikasi memiliki URL <code>https://...vercel.app</code>, masukkan <em>GitHub Personal Access Token</em> pada halaman Pengaturan agar seluruh guru/operator dapat melakukan <strong>Push/Pull</strong> database siswa secara terpusat ke repositori GitHub.</li>
-              </ol>
-              <div class="p-2.5 rounded bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto">
-                <div>git init</div>
-                <div>git add index.html vercel.json README.md</div>
-                <div>git commit -m "feat: deploy EduGrade Smart Grade Adjuster"</div>
-                <div>git branch -M main</div>
-                <div>git remote add origin https://github.com/USERNAME/edugrade-app.git</div>
-                <div>git push -u origin main</div>
-              </div>
-            </div>
-          `,
-          footerHtml: `
-            <button type="button" class="btn btn-outline btn-sm" onclick="CloudDeploy.downloadBundle()">Unduh vercel.json</button>
-            <a href="https://vercel.com/new" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Buka Vercel Import</a>
-            <button type="button" class="btn btn-navy btn-sm" onclick="UI.closeModal()">Tutup</button>
-          `
-        });
       }
     };
 
