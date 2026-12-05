@@ -1341,7 +1341,7 @@
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
                 <div class="lg:col-span-8">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">URL Web App Google Apps Script</label>
-                  <input type="url" id="set-gas-url" class="form-input font-mono text-xs" placeholder="https://script.google.com/macros/s/.../exec" oninput="GasSync.saveUrl(this.value)" />
+                  <input type="url" id="set-gas-url" class="form-input font-mono text-xs" placeholder="https://script.google.com/macros/s/AKfycbx-mpXlxBj0O6XueCmuWPr8VuLg89OF9YAYJMbf8DMDK5G6tXvk7JLKpr5oEUJzemHP_A/exec" oninput="GasSync.saveUrl(this.value)" />
                 </div>
                 <div class="lg:col-span-4 flex flex-wrap gap-2">
                   <button type="button" id="btn-gas-test" onclick="GasSync.testConnection()" class="btn btn-outline btn-sm flex-1">Uji Koneksi</button>
@@ -1355,6 +1355,13 @@
                   <span>Ubah nama tab Google Sheets otomatis sesuai <strong>Kelas &amp; Mata Pelajaran</strong></span>
                 </label>
                 <span id="gas-naming-preview" class="font-mono text-[11px] text-slate-500"></span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="set-gas-auto-sync" checked class="rounded border-slate-300 text-blue-600" onchange="GasSync.saveAutoSync(this.checked)" />
+                  <span>Tarik data terbaru dari Google Sheets otomatis saat halaman dibuka di perangkat baru/HP</span>
+                </label>
+                <button type="button" onclick="GasSync.copyShareLink()" class="btn btn-outline btn-sm">Salin Link Sinkronisasi HP</button>
               </div>
               <div id="gas-status-box" class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded p-2.5">
                 Status: Belum terhubung. Tempel URL deployment Web App dari Google Apps Script Anda untuk mengaktifkan sinkronisasi.
@@ -3514,6 +3521,8 @@
         if (gasInput) gasInput.value = GasSync.getUrl();
         const gasAutoCheck = document.getElementById('set-gas-auto-naming');
         if (gasAutoCheck) gasAutoCheck.checked = GasSync.getAutoNaming();
+        const gasAutoSyncCheck = document.getElementById('set-gas-auto-sync');
+        if (gasAutoSyncCheck) gasAutoSyncCheck.checked = GasSync.getAutoSync();
         GasSync.updateNamingPreview();
 
         this.draftCategories = JSON.parse(JSON.stringify(s.categories));
@@ -3890,12 +3899,31 @@
     const GasSync = {
       URL_KEY: 'edugrade_gas_webapp_url',
       AUTO_NAMING_KEY: 'edugrade_gas_auto_naming',
+      AUTO_SYNC_KEY: 'edugrade_gas_auto_sync',
+      // Opsional: Tempel URL Web App Anda di sini sebelum deploy ke Vercel agar semua perangkat otomatis terhubung
+      DEFAULT_WEBAPP_URL: '',
+
+      bootstrapFromQuery() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const gasParam = params.get('gas');
+          if (gasParam && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(gasParam.trim())) {
+            this.saveUrl(gasParam.trim());
+            params.delete('gas');
+            const cleanQuery = params.toString();
+            const cleanUrl = window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + window.location.hash;
+            window.history.replaceState({}, '', cleanUrl);
+          }
+        } catch (err) {
+          console.warn('Gagal membaca parameter URL GAS:', err);
+        }
+      },
 
       getUrl() {
         try {
-          return localStorage.getItem(this.URL_KEY) || '';
+          return localStorage.getItem(this.URL_KEY) || this.DEFAULT_WEBAPP_URL || '';
         } catch {
-          return '';
+          return this.DEFAULT_WEBAPP_URL || '';
         }
       },
 
@@ -3924,6 +3952,62 @@
         }
       },
 
+      getAutoSync() {
+        try {
+          const val = localStorage.getItem(this.AUTO_SYNC_KEY);
+          return val === null ? true : val === 'true';
+        } catch {
+          return true;
+        }
+      },
+
+      saveAutoSync(enabled) {
+        try {
+          localStorage.setItem(this.AUTO_SYNC_KEY, String(Boolean(enabled)));
+        } catch (err) {
+          console.warn('Gagal menyimpan preferensi auto-sync GAS:', err);
+        }
+      },
+
+      copyShareLink() {
+        const url = this.validateUrl();
+        if (!url) return;
+        const shareUrl = `${window.location.origin}${window.location.pathname}?gas=${encodeURIComponent(url)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(() => {
+            UI.toast('Link sinkronisasi HP disalin! Buka link tersebut di browser HP Anda.', 'success');
+          }).catch(() => {
+            prompt('Salin link ini dan buka di browser HP Anda:', shareUrl);
+          });
+        } else {
+          prompt('Salin link ini dan buka di browser HP Anda:', shareUrl);
+        }
+      },
+
+      async autoPullOnStartup() {
+        const url = this.getUrl();
+        if (!url || !this.getAutoSync()) return;
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) return;
+
+        try {
+          const res = await fetch(`${url}?action=pull`, { method: 'GET', redirect: 'follow' });
+          const json = await res.json();
+          if (!json.ok || !json.data) return;
+          const normalized = Store.validateBackupData(json.data);
+          if (normalized.students.length > 0 || !normalized.isDemo) {
+            Store.state = normalized;
+            Store.save();
+            HistoryView.selectedIds.clear();
+            UI.syncGlobalChrome();
+            App.renderCurrentView();
+            this.setStatus(`Tersinkron otomatis dari Google Sheets (${normalized.students.length} siswa • ${Utils.fmtDate(new Date().toISOString())}).`, 'success');
+            UI.toast(`Data disinkronkan dari Google Sheets (${normalized.students.length} siswa).`, 'info');
+          }
+        } catch (err) {
+          console.warn('Auto-pull startup dilewati:', err);
+        }
+      },
+
       getPreviewSheetNames() {
         if (!this.getAutoNaming()) {
           return ['Students', 'Scenarios', 'ScenarioResults'];
@@ -3939,14 +4023,6 @@
         if (!el) return;
         const names = this.getPreviewSheetNames();
         el.textContent = `Tab aktif: ${names.join(', ')}`;
-      },
-
-      saveUrl(url) {
-        try {
-          localStorage.setItem(this.URL_KEY, String(url || '').trim());
-        } catch (err) {
-          console.warn('Gagal menyimpan URL GAS:', err);
-        }
       },
 
       setStatus(msg, tone = 'neutral') {
@@ -4066,6 +4142,7 @@
        ========================================================= */
     const App = {
       init() {
+        GasSync.bootstrapFromQuery();
         Store.init();
         UI.syncGlobalChrome();
 
@@ -4086,6 +4163,7 @@
         });
 
         this.renderCurrentView();
+        GasSync.autoPullOnStartup();
       },
 
       renderCurrentView() {
