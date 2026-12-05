@@ -1,12 +1,73 @@
-EduGrade — Smart Grade AdjusterEduGrade adalah aplikasi web pengolahan, simulasi penyesuaian nilai (Linear Min-Max & Tambah Konstan), pemeringkatan kelas (Competition Ranking), serta analisis statistik akademik berbasis browser yang dirancang agar dapat digunakan secara lokal maupun dipublikasikan secara online melalui GitHub dan Vercel.Fitur UtamaDashboard Akademik: Ringkasan statistik kelas (Rata-rata Asli vs Simulasi, Nilai Tertinggi/Terendah, Ketuntasan KKM) lengkap dengan 4 grafik distribusi interaktif.Manajemen Data Siswa: Pencarian, filter kelas, pengurutan kolom, serta dukungan Import & Export CSV/XLSX.Input Nilai Cepat: Grid input nilai asli (0–100) dengan navigasi keyboard (Enter / panah atas-bawah) serta fitur Paste langsung dari Excel/Google Sheets.Smart Grade Adjuster:Linear Min-Max (Proporsional): Memetakan rentang nilai asli ke rentang target yang diinginkan tanpa mengubah nilai asli siswa.Tambah Konstan (+ Delta): Menambahkan atau mengurangi poin konstan dengan batas bawah & batas atas otomatis.Simpan & Bandingkan Skenario: Menyimpan berbagai skenario simulasi pada menu Riwayat Perubahan.Ranking Kelas & Analisis Statistik: Perhitungan Mean, Median, Modus, Standar Deviasi ($\sigma$), dan pemantauan perubahan peringkat akibat clipping batas bawah maupun pembulatan.Integrasi Cloud & Online Deployment:Vercel Static Deployment (vercel.json).Google Apps Script Sync (Code.gs) untuk pencadangan langsung ke Google Sheets.Backup & Restore JSON untuk portabilitas data lintas perangkat.Struktur Proyekedugrade/
-├── index.html      # Aplikasi utama (Single-File HTML, Tailwind CSS, Chart.js, SheetJS)
-├── vercel.json     # Konfigurasi routing & security headers untuk deployment Vercel
-├── Code.gs         # Skrip backend opsional untuk sinkronisasi dengan Google Sheets
-└── README.md       # Dokumentasi proyek & panduan publikasi online
-Cara Publikasi Online (GitHub + Vercel)Langkah 1: Unggah Proyek ke GitHubBuat repositori baru di GitHub (misalnya: edugrade-app).Unggah file index.html, vercel.json, Code.gs, dan README.md ke repositori tersebut melalui antarmuka web GitHub atau menggunakan Git CLI:git init
-git add .
-git commit -m "Initial commit: EduGrade Smart Grade Adjuster"
-git branch -M main
-git remote add origin https://github.com/USERNAME_ANDA/edugrade-app.git
-git push -u origin main
-Langkah 2: Deploy ke VercelMasuk ke Vercel Dashboard menggunakan akun GitHub Anda.Klik Add New → Project, lalu pilih repositori edugrade-app.Pada bagian konfigurasi proyek:Framework Preset: Pilih OtherRoot Directory: ./Build Command: (Kosongkan)Output Directory: (Kosongkan)Klik tombol Deploy. Dalam beberapa detik, aplikasi Anda akan aktif secara online pada alamat https://edugrade-app.vercel.app.Setiap kali Anda melakukan perubahan dan push ke cabang main di GitHub, Vercel akan otomatis memperbarui situs secara langsung (Continuous Deployment).Integrasi Opsional dengan Google Sheets (Code.gs)Jika Anda ingin data nilai dapat disinkronkan secara cloud ke Google Sheets:Buka Google Sheets baru, lalu klik menu Ekstensi (Extensions) → Apps Script.Salin seluruh isi file Code.gs ke editor Apps Script dan simpan.Klik Deploy → New deployment, pilih jenis Web app.Atur Execute as ke Me dan Who has access ke Anyone, lalu klik Deploy.Salin URL Web App (https://script.google.com/macros/s/.../exec) dan tempelkan pada menu Pengaturan → Integrasi Backend Google Apps Script di dalam aplikasi EduGrade.
+EduGrade — Smart Grade Adjuster (Multi-Guru, Multi-Mapel & Capaian Pembelajaran)
+
+Aplikasi web Smart Grade Adjuster berbasis client-side SPA yang terintegrasi dengan Google Sheets (Google Apps Script) untuk pengelolaan nilai siswa, Capaian Pembelajaran (CP), simulasi katrol nilai real-time, perankingan kelas, analisis statistik deskriptif, serta pelaporan Excel (.xlsx) dan PDF/Cetak.
+
+Struktur Proyek
+
+├── edugrade_smart_grade_adjuster.html   # Aplikasi utama (UI, Logic, Chart, Import/Export & GAS Sync)
+├── Code.gs                              # Backend Google Apps Script (Multi-Guru, Leger & CP Sync)
+├── vercel.json                          # Konfigurasi routing & header keamanan untuk Vercel
+└── README.md                            # Dokumentasi instalasi & deployment
+
+
+Fitur Utama
+
+Multi-Guru & Multi-Mata Pelajaran
+
+Setiap guru memiliki akun terpisah (NIP/Username & PIN) dan dapat mengampu satu atau lebih mata pelajaran.
+
+Beralih antar mata pelajaran langsung dari bilah atas tanpa memuat ulang halaman.
+
+Manajemen Capaian Pembelajaran (CP) & Deskripsi Otomatis
+
+Kelola Kode CP, Elemen/Lingkup Materi, serta Rumusan Deskripsi CP per mata pelajaran.
+
+Input nilai per CP otomatis menghitung rata-rata Nilai Asli Mapel dan menyusun Deskripsi Capaian Rapor berdasarkan CP tertinggi dan terendah siswa.
+
+Smart Grade Adjuster (Katrol Nilai Real-Time)
+
+Mendukung metode Linear Min-Max dan Tambah Konstan (+ Delta) dengan pengaturan KKM, Batas Bawah (clipping), dan pembulatan desimal.
+
+Preview perubahan nilai, selisih, serta pergeseran peringkat kelas secara langsung sebelum disimpan ke riwayat skenario.
+
+Analisis Statistik & Pelaporan
+
+Dashboard & Analisis Nilai lengkap (Mean, Median, Modus, Min/Max, Range, Standar Deviasi, ketuntasan KKM, histogram, dan distribusi predikat).
+
+Ekspor rapi ke Excel (.xlsx), CSV, Backup JSON, serta Cetak / Simpan PDF siap tanda tangan.
+
+Auto-Sync & Smart Merge Google Sheets (Code.gs)
+
+Menggunakan LockService dan penggabungan cerdas per mata pelajaran sehingga nilai mapel & CP Guru A tidak tertimpa saat Guru B melakukan sinkronisasi secara bersamaan.
+
+Otomatis membentuk tab Leger_Lintas_Mapel, Capaian_Pembelajaran, Daftar_Guru, Riwayat_Katrol_All, dan Mapel_<Nama_Mapel>.
+
+Cara Deploy ke Vercel
+
+Pastikan keempat file (edugrade_smart_grade_adjuster.html, Code.gs, vercel.json, README.md) berada di dalam direktori root repositori GitHub/GitLab/Bitbucket Anda (atau folder proyek lokal).
+
+Via Dashboard Vercel:
+
+Buka vercel.com → Add New… → Project.
+
+Pilih repositori proyek ini.
+
+Pada bagian Build & Output Settings, biarkan default (Framework Preset: Other), karena vercel.json sudah mengarahkan rute utama / ke /edugrade_smart_grade_adjuster.html.
+
+Klik Deploy.
+
+Via Vercel CLI:
+
+npm i -g vercel
+vercel --prod
+
+
+Cara Memperbarui Script Code.gs di Google Sheets
+
+Buka Google Sheets Anda, lalu pilih menu Ekstensi (Extensions) → Apps Script.
+
+Ganti seluruh kode lama di editor Apps Script dengan isi terbaru dari file Code.gs, lalu tekan Ctrl+S untuk menyimpan.
+
+Klik Deploy → Manage deployments → Edit (ikon pensil) → Version: New version → Deploy agar URL Web App tetap sama tanpa perlu mengubah pengaturan di aplikasi.
+
+Jika menggunakan URL Web App baru, tempelkan URL /exec tersebut pada menu Pengaturan → Sinkronisasi Google Sheets di dalam aplikasi, lalu klik Salin Link Guru untuk dibagikan ke rekan guru.
