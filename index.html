@@ -4637,23 +4637,199 @@
 
       openImportModal() {
         const activeSubj = Store.getActiveSubject();
+        const cps = Store.getActiveCps(activeSubj);
+        const cpHeadersHtml = cps.map(c => `<th class="border border-slate-300 bg-slate-100 px-2 py-1 font-semibold text-blue-900">${Utils.escapeHtml(c.code)}</th>`).join('');
+        const cpSample1Html = cps.map(() => `<td class="border border-slate-300 px-2 py-1 num text-center">85</td>`).join('');
+        const cpSample2Html = cps.map(() => `<td class="border border-slate-300 px-2 py-1 num text-center">78</td>`).join('');
+
         UI.openModal({
-          title: `Import Siswa (${activeSubj})`,
+          title: `Import Excel Siswa & Nilai (${activeSubj})`,
+          size: 'modal-lg',
           bodyHtml: `
             <div class="space-y-3 text-xs text-slate-600">
-              <p>Header: <code>NIS</code>, <code>Nama</code>, <code>Kelas</code>, <code>JK</code>, <code>Nilai</code></p>
-              <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" class="form-input" onchange="ImportExport.handleImportFile(event)" />
-              <div id="import-status-info" class="p-2 rounded bg-slate-50 border border-slate-200">Pilih berkas CSV / XLSX</div>
+              <div class="p-3 rounded bg-blue-50/70 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-semibold text-blue-950">Unduh Template Excel (.xlsx)</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5">Isi data per kolom/sel seperti tabel Excel biasa, lalu unggah kembali.</div>
+                </div>
+                <button type="button" onclick="ImportExport.downloadImportTemplate('xlsx')" class="btn btn-primary btn-sm">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download Template Excel (.xlsx)
+                </button>
+              </div>
+
+              <div>
+                <div class="font-semibold text-slate-700 mb-1">Contoh susunan kolom per sel di Excel:</div>
+                <div class="overflow-x-auto border border-slate-300 rounded">
+                  <table class="w-full border-collapse text-[11px] bg-white">
+                    <thead>
+                      <tr>
+                        <th class="border border-slate-300 bg-slate-100 px-2 py-1 font-semibold text-slate-700">NIS</th>
+                        <th class="border border-slate-300 bg-slate-100 px-2 py-1 font-semibold text-slate-700">Nama</th>
+                        <th class="border border-slate-300 bg-slate-100 px-2 py-1 font-semibold text-slate-700">Kelas</th>
+                        <th class="border border-slate-300 bg-slate-100 px-2 py-1 font-semibold text-slate-700">JK</th>
+                        ${cpHeadersHtml}
+                        <th class="border border-slate-300 bg-slate-100 px-2 py-1 font-semibold text-slate-700">Nilai</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="border border-slate-300 px-2 py-1 num">2025001</td>
+                        <td class="border border-slate-300 px-2 py-1">Ahmad Fauzi</td>
+                        <td class="border border-slate-300 px-2 py-1">XII IPA 1</td>
+                        <td class="border border-slate-300 px-2 py-1 text-center">L</td>
+                        ${cpSample1Html}
+                        <td class="border border-slate-300 px-2 py-1 num text-right">85</td>
+                      </tr>
+                      <tr>
+                        <td class="border border-slate-300 px-2 py-1 num">2025002</td>
+                        <td class="border border-slate-300 px-2 py-1">Siti Aminah</td>
+                        <td class="border border-slate-300 px-2 py-1">XII IPA 1</td>
+                        <td class="border border-slate-300 px-2 py-1 text-center">P</td>
+                        ${cpSample2Html}
+                        <td class="border border-slate-300 px-2 py-1 num text-right">78</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Pilih File Excel (.xlsx / .xls)</label>
+                <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="form-input" onchange="ImportExport.handleImportFile(event)" />
+              </div>
+              <div id="import-status-info" class="p-2 rounded bg-slate-50 border border-slate-200">Siap membaca file Excel Anda</div>
             </div>
           `,
           footerHtml: `<button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Tutup</button>`
         });
       },
 
+      downloadImportTemplate(format = 'xlsx') {
+        const activeSubj = Store.getActiveSubject();
+        const cps = Store.getActiveCps(activeSubj);
+        const defaultCls = Store.state.settings.className || 'XII IPA 1';
+        const safeSubj = activeSubj.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
+
+        const headers = ['NIS', 'Nama', 'Kelas', 'JK'];
+        cps.forEach(cp => headers.push(cp.code));
+        headers.push('Nilai');
+
+        const existingStudents = Store.state.students || [];
+        let sampleRows = [];
+
+        if (existingStudents.length > 0) {
+          sampleRows = existingStudents.map(st => {
+            const row = [st.nis, st.name, st.className, st.gender || ''];
+            cps.forEach(cp => {
+              const cpVal = Store.getStudentCpScore(st, cp.id, activeSubj);
+              row.push(cpVal !== null ? cpVal : '');
+            });
+            const sc = Store.getStudentScore(st, activeSubj);
+            row.push(sc !== null ? sc : '');
+            return row;
+          });
+        } else {
+          const row1 = ['2025001', 'Contoh Siswa Pertama', defaultCls, 'L'];
+          const row2 = ['2025002', 'Contoh Siswa Kedua', defaultCls, 'P'];
+          cps.forEach(() => {
+            row1.push(85);
+            row2.push(78);
+          });
+          row1.push(85);
+          row2.push(78);
+          sampleRows = [row1, row2];
+        }
+
+        if (typeof window.XLSX !== 'undefined') {
+          const aoa = [headers, ...sampleRows];
+          const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+          ws['!cols'] = headers.map((h, idx) => {
+            if (idx === 0) return { wch: 15 };
+            if (idx === 1) return { wch: 28 };
+            if (idx === 2) return { wch: 14 };
+            if (idx === 3) return { wch: 6 };
+            return { wch: Math.max(12, String(h).length + 4) };
+          });
+
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Template_Import');
+          window.XLSX.writeFile(wb, `Template_Import_${safeSubj}.xlsx`);
+          UI.toast('Template Excel (.xlsx) diunduh.', 'success');
+          return;
+        }
+
+        UI.toast('Library Excel sedang dimuat, silakan coba lagi.', 'warning');
+      },
+
+      downloadImportTemplate(format = 'xlsx') {
+        const activeSubj = Store.getActiveSubject();
+        const cps = Store.getActiveCps(activeSubj);
+        const defaultCls = Store.state.settings.className || 'XII IPA 1';
+        const safeSubj = activeSubj.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
+
+        const headers = ['NIS', 'Nama', 'Kelas', 'JK'];
+        cps.forEach(cp => headers.push(cp.code));
+        headers.push('Nilai');
+
+        // Jika sudah ada siswa, sertakan daftar siswa yang ada agar guru tinggal mengisi nilainya
+        const existingStudents = Store.state.students || [];
+        let sampleRows = [];
+
+        if (existingStudents.length > 0) {
+          sampleRows = existingStudents.map(st => {
+            const row = [st.nis, st.name, st.className, st.gender || ''];
+            cps.forEach(cp => {
+              const cpVal = Store.getStudentCpScore(st, cp.id, activeSubj);
+              row.push(cpVal !== null ? cpVal : '');
+            });
+            const sc = Store.getStudentScore(st, activeSubj);
+            row.push(sc !== null ? sc : '');
+            return row;
+          });
+        } else {
+          const row1 = ['2025001', 'Contoh Siswa Pertama', defaultCls, 'L'];
+          const row2 = ['2025002', 'Contoh Siswa Kedua', defaultCls, 'P'];
+          cps.forEach(() => {
+            row1.push(85);
+            row2.push(78);
+          });
+          row1.push(85);
+          row2.push(78);
+          sampleRows = [row1, row2];
+        }
+
+        if (format === 'xlsx' && typeof window.XLSX !== 'undefined') {
+          const aoa = [headers, ...sampleRows];
+          const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+          ws['!cols'] = headers.map((h, idx) => {
+            if (idx === 0) return { wch: 15 };
+            if (idx === 1) return { wch: 28 };
+            if (idx === 2) return { wch: 14 };
+            if (idx === 3) return { wch: 6 };
+            return { wch: Math.max(12, String(h).length + 4) };
+          });
+
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Template_Import');
+          window.XLSX.writeFile(wb, `Template_Import_${safeSubj}.xlsx`);
+          UI.toast('Template Excel diunduh.', 'success');
+          return;
+        }
+
+        const csvLines = [
+          headers.join(','),
+          ...sampleRows.map(row => row.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(','))
+        ];
+        Utils.downloadFile('\uFEFF' + csvLines.join('\r\n'), `Template_Import_${safeSubj}.csv`, 'text/csv;charset=utf-8;');
+        UI.toast('Template CSV diunduh.', 'success');
+      },
+
       handleImportFile(event) {
         const file = event.target.files?.[0];
         if (!file) return;
         const activeSubj = Store.getActiveSubject();
+        const cps = Store.getActiveCps(activeSubj);
         const info = document.getElementById('import-status-info');
         info.textContent = 'Membaca...';
 
@@ -4693,9 +4869,27 @@
               const className = String(getCol(['kelas', 'class', 'classname']) || Store.state.settings.className).trim();
               const gender = String(getCol(['jk', 'jenis kelamin', 'gender'])).trim().toUpperCase();
               const rawScore = getCol(['nilai', 'nilai asli', 'score', 'originalscore']);
-              const score = Utils.parseScore(rawScore);
+              let score = Utils.parseScore(rawScore);
 
               if (!nis || !name) return;
+
+              // Baca nilai per CP jika kolom Kode CP tersedia di file import
+              const importedCpValues = [];
+              cps.forEach(cp => {
+                const cpKey = keys.find(k => k.trim().toLowerCase() === cp.code.trim().toLowerCase() || k.trim().toLowerCase().startsWith(cp.code.trim().toLowerCase() + ' ('));
+                if (cpKey !== undefined) {
+                  const cpScore = Utils.parseScore(r[cpKey]);
+                  if (cpScore !== null && !Number.isNaN(cpScore)) {
+                    importedCpValues.push({ cpId: cp.id, val: cpScore });
+                  }
+                }
+              });
+
+              // Jika kolom Nilai kosong namun nilai CP terisi, hitung rata-rata CP otomatis
+              if ((score === null || Number.isNaN(score)) && importedCpValues.length > 0) {
+                score = Utils.round(importedCpValues.reduce((acc, item) => acc + item.val, 0) / importedCpValues.length, 2);
+              }
+
               const validScore = Number.isNaN(score) ? null : score;
 
               if (existingByNis.has(nis.toLowerCase())) {
@@ -4703,6 +4897,7 @@
                 st.name = name;
                 st.className = className;
                 if (gender === 'L' || gender === 'P') st.gender = gender;
+                importedCpValues.forEach(item => Store.setStudentCpScore(st, item.cpId, item.val, activeSubj));
                 if (validScore !== null) Store.setStudentScore(st, validScore, activeSubj);
                 st.updatedAt = now;
                 updated++;
@@ -4716,6 +4911,7 @@
                   createdAt: now,
                   updatedAt: now
                 };
+                importedCpValues.forEach(item => Store.setStudentCpScore(newStd, item.cpId, item.val, activeSubj));
                 if (validScore !== null) Store.setStudentScore(newStd, validScore, activeSubj);
                 Store.state.students.push(newStd);
                 added++;
