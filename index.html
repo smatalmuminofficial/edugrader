@@ -381,7 +381,7 @@
 
         <div class="mt-6 pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
           <span>Akun guru mapel dibuat oleh Admin Sekolah.</span>
-          <span class="font-medium text-slate-700" id="login-school-footer">SMA Terpadu Al-Mu'min</span>
+          <span class="font-medium text-slate-700" id="login-school-footer">Belum Ada Sekolah</span>
         </div>
       </div>
 
@@ -538,7 +538,7 @@
           <section id="view-dashboard" class="view-section active space-y-4">
             <div class="panel p-3.5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-[#0B1228]">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 class="text-sm font-bold text-[#172033]" id="dash-school-title">SMA Terpadu Al-Mu'min</h2>
+                <h2 class="text-sm font-bold text-[#172033]" id="dash-school-title">-</h2>
                 <span class="badge badge-slate" id="dash-academic-year">2025/2026 • Ganjil</span>
                 <span class="badge badge-blue teacher-only-el" id="dash-active-subject-badge">-</span>
                 <span class="badge badge-gold teacher-only-el" id="dash-cp-count-badge">0 CP</span>
@@ -1472,8 +1472,8 @@
     ];
 
     const DEFAULT_SETTINGS = {
-      schoolName: "SMA Terpadu Al-Mu'min",
-      className: 'X IPA 1',
+      schoolName: '',
+      className: '',
       semester: 'Ganjil',
       academicYear: '2025/2026',
       defaultKkm: 75,
@@ -1491,19 +1491,17 @@
       constantDelta: 10
     };
 
-    function createEmptyDatabaseState(schoolId = null, schoolName = "SMA Terpadu Al-Mu'min") {
+    function createEmptyDatabaseState(schoolId = null, schoolName = '') {
       return {
         schemaVersion: CURRENT_SCHEMA_VERSION,
         isDemo: false,
         schoolId: schoolId || Utils.uid('sch'),
-        classes: [
-          { id: 'cls_default_1', name: 'X IPA 1', gradeLevel: 'Kelas X', homeroomTeacher: '' },
-          { id: 'cls_default_2', name: 'XI IPA 1', gradeLevel: 'Kelas XI', homeroomTeacher: '' },
-          { id: 'cls_default_3', name: 'XII IPA 1', gradeLevel: 'Kelas XII', homeroomTeacher: '' }
-        ],
+        classes: [],
         teachers: [],
         students: [],
         deletedNis: [],
+        deletedClassIds: [],
+        deletedTeacherIds: [],
         scenarios: [],
         subjectConfigs: {},
         subjectCps: {},
@@ -1515,13 +1513,13 @@
     }
 
     /* =========================================================
-       3. MULTI-SCHOOL & LOCAL STORAGE STATE MANAGER (SCHEMA V7)
+       3. MULTI-SCHOOL & LOCAL STORAGE STATE MANAGER (SCHEMA V8)
        ========================================================= */
-    const STORAGE_KEY = 'edugrade_v2_database';
-    const SCHOOLS_REGISTRY_KEY = 'edugrade_schools_registry_v1';
-    const SESSION_KEY = 'edugrade_active_session';
-    const PURGE_FLAG_KEY = 'edugrade_purged_dummy_v1';
-    const CURRENT_SCHEMA_VERSION = 7;
+    const STORAGE_KEY = 'edugrade_v3_clean_database';
+    const SCHOOLS_REGISTRY_KEY = 'edugrade_schools_registry_v3';
+    const SESSION_KEY = 'edugrade_active_session_v3';
+    const PURGE_FLAG_KEY = 'edugrade_purged_legacy_v3';
+    const CURRENT_SCHEMA_VERSION = 8;
 
     const Store = {
       state: createEmptyDatabaseState(),
@@ -1532,6 +1530,24 @@
         schoolId: null,
         teacherId: null,
         activeSubject: null
+      },
+
+      isAdmin() {
+        const t = this.getCurrentTeacher();
+        if (!t) return false;
+        if (t.role === 'admin') return true;
+        return !this.state.teachers.some(x => x.role === 'admin') && this.state.teachers[0]?.id === t.id;
+      },
+
+      getRegisteredSchools() {
+        return Object.values(this.schoolsMap || {})
+          .filter(db => db && Array.isArray(db.teachers) && db.teachers.length > 0 && db.settings?.schoolName)
+          .map(db => ({
+            schoolId: db.schoolId,
+            schoolName: db.settings.schoolName,
+            teacherCount: db.teachers.length,
+            studentCount: (db.students || []).length
+          }));
       },
 
       isAdmin() {
@@ -1821,12 +1837,14 @@
           teachers,
           students,
           deletedNis,
+          deletedClassIds: Array.isArray(migrated.deletedClassIds) ? migrated.deletedClassIds : [],
+          deletedTeacherIds: Array.isArray(migrated.deletedTeacherIds) ? migrated.deletedTeacherIds : [],
           scenarios,
           subjectConfigs,
           subjectCps,
           settings: {
-            schoolName: settings.schoolName || DEFAULT_SETTINGS.schoolName,
-            className: settings.className || classes[0]?.name || DEFAULT_SETTINGS.className,
+            schoolName: settings.schoolName || '',
+            className: settings.className || classes[0]?.name || '',
             semester: settings.semester || DEFAULT_SETTINGS.semester,
             academicYear: settings.academicYear || DEFAULT_SETTINGS.academicYear,
             defaultKkm: Number.isFinite(Number(settings.defaultKkm)) ? Number(settings.defaultKkm) : 75,
@@ -1871,11 +1889,28 @@
 
       init() {
         try {
+          if (localStorage.getItem(PURGE_FLAG_KEY) !== 'true') {
+            ['edugrade_v2_database', 'edugrade_schools_registry_v1', 'edugrade_active_session', 'edugrade_purged_dummy_v1'].forEach(k => {
+              localStorage.removeItem(k);
+              sessionStorage.removeItem(k);
+            });
+            localStorage.setItem(PURGE_FLAG_KEY, 'true');
+          }
+        } catch (e) {
+          console.warn('Legacy cleanup skipped:', e);
+        }
+
+        try {
           const regRaw = localStorage.getItem(SCHOOLS_REGISTRY_KEY);
           if (regRaw) {
             const parsedReg = JSON.parse(regRaw);
             if (parsedReg && typeof parsedReg === 'object') {
-              this.schoolsMap = parsedReg;
+              Object.keys(parsedReg).forEach(sid => {
+                const entry = parsedReg[sid];
+                if (entry && Array.isArray(entry.teachers) && entry.teachers.length > 0 && entry.settings?.schoolName) {
+                  this.schoolsMap[sid] = this.migrateState(entry);
+                }
+              });
             }
           }
         } catch (e) {
@@ -1883,26 +1918,17 @@
         }
 
         try {
-          const savedV2 = localStorage.getItem(STORAGE_KEY);
-          const alreadyPurged = localStorage.getItem(PURGE_FLAG_KEY) === 'true';
-
-          if (savedV2) {
-            const parsed = JSON.parse(savedV2);
-            if (!alreadyPurged && this.isLegacyDummyDataset(parsed)) {
-              this.state = createEmptyDatabaseState();
-              this.clearSession();
-              localStorage.setItem(PURGE_FLAG_KEY, 'true');
-              this.save(false);
-            } else {
+          const savedV3 = localStorage.getItem(STORAGE_KEY);
+          if (savedV3) {
+            const parsed = JSON.parse(savedV3);
+            if (parsed && Array.isArray(parsed.teachers) && parsed.teachers.length > 0 && parsed.settings?.schoolName) {
               this.state = this.migrateState(parsed);
-              if (this.state.teachers.length > 0 || this.state.students.length > 0) {
-                this.schoolsMap[this.state.schoolId] = this.state;
-              }
+              this.schoolsMap[this.state.schoolId] = this.state;
+            } else {
+              this.state = createEmptyDatabaseState();
             }
           } else {
             this.state = createEmptyDatabaseState();
-            localStorage.setItem(PURGE_FLAG_KEY, 'true');
-            this.save(false);
           }
         } catch (err) {
           console.warn('Database init fallback:', err);
@@ -1934,8 +1960,10 @@
           this.state.schemaVersion = CURRENT_SCHEMA_VERSION;
           this.state.isDemo = false;
           if (!this.state.schoolId) this.state.schoolId = Utils.uid('sch');
-          if (this.state.teachers.length > 0 || this.state.students.length > 0) {
+          if (this.state.teachers.length > 0 && this.state.settings?.schoolName) {
             this.schoolsMap[this.state.schoolId] = this.state;
+          } else {
+            delete this.schoolsMap[this.state.schoolId];
           }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
           localStorage.setItem(SCHOOLS_REGISTRY_KEY, JSON.stringify(this.schoolsMap));
@@ -1988,7 +2016,7 @@
         }
 
         const teachers = Store.state.teachers || [];
-        document.getElementById('login-school-footer').textContent = Store.state.settings.schoolName;
+        document.getElementById('login-school-footer').textContent = Store.state.settings.schoolName || 'Belum Ada Sekolah';
 
         const select = document.getElementById('login-teacher-select');
         const quickContainer = document.getElementById('login-quick-teachers');
