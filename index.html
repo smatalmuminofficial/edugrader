@@ -205,6 +205,31 @@
     .btn-danger:hover:not(:disabled) { background-color: #B91C1C; }
     .btn-sm { padding: 0.34rem 0.65rem; font-size: 0.77rem; }
 
+    /* Floating Bulk Action Bar */
+    .floating-bulk-bar {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 55;
+      background-color: var(--navy);
+      color: var(--white);
+      padding: 0.65rem 1.15rem;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      box-shadow: 0 14px 28px -6px rgba(11, 18, 40, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      animation: bulkPopUp 0.16s ease-out;
+      max-width: calc(100vw - 2rem);
+    }
+    .floating-bulk-bar.hidden { display: none !important; }
+    @keyframes bulkPopUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
     .badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
     .badge-success { background: #DCFCE7; color: #166534; }
     .badge-danger  { background: #FEE2E2; color: #991B1B; }
@@ -522,7 +547,7 @@
             <span id="autosync-label" class="hidden sm:inline">Tersinkron</span>
           </button>
 
-          <button type="button" onclick="ImportExport.exportStudents('xlsx')" class="btn btn-outline btn-sm" title="Download Excel">
+          <button type="button" onclick="ImportExport.exportStudents('xlsx')" class="btn btn-outline btn-sm" title="Download Excel (.xlsx)">
             <svg class="w-3.5 h-3.5 text-green-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
             <span class="hidden md:inline">Excel</span>
           </button>
@@ -710,7 +735,6 @@
                   <span class="badge badge-blue" id="cp-total-badge">0 CP</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-cp-del-selected" onclick="CpManagerView.confirmDeleteSelected()" class="hidden btn btn-danger btn-sm">Hapus Terpilih (<span id="cp-sel-count">0</span>)</button>
                   <button type="button" onclick="CpManagerView.confirmDeleteAll()" class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus Semua</button>
                   <button type="button" onclick="Router.go('input-scores')" class="btn btn-outline btn-sm">Input Nilai →</button>
                   <button type="button" onclick="CpManagerView.openFormModal()" class="btn btn-primary btn-sm">+ Tambah CP</button>
@@ -751,12 +775,9 @@
                   </select>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-std-del-selected" onclick="StudentsView.confirmDeleteSelected()" class="admin-only-el hidden btn btn-danger btn-sm">Hapus Terpilih (<span id="std-sel-count">0</span>)</button>
                   <button type="button" onclick="StudentsView.confirmDeleteAll()" class="admin-only-el btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus Semua</button>
                   <button type="button" onclick="ImportExport.openImportModal()" class="admin-only-el btn btn-outline btn-sm">Import Siswa</button>
                   <button type="button" onclick="Router.go('leger')" class="admin-only-el btn btn-outline btn-sm text-blue-700 border-blue-200 hover:bg-blue-50">Leger Nilai →</button>
-                  <button type="button" onclick="ImportExport.exportStudents('xlsx')" class="btn btn-outline btn-sm">Excel</button>
-                  <button type="button" onclick="ImportExport.printReport()" class="btn btn-outline btn-sm">PDF</button>
                   <button type="button" onclick="StudentsView.openFormModal()" class="admin-only-el btn btn-primary btn-sm">+ Tambah Siswa</button>
                 </div>
               </div>
@@ -804,10 +825,7 @@
                   </select>
                   <input type="text" id="leger-search" class="form-input py-1 text-xs w-48" placeholder="Cari siswa / NIS..." oninput="LegerView.render()" />
                 </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="ImportExport.exportLegerXlsx()" class="btn btn-primary btn-sm">Export Excel Leger</button>
-                  <button type="button" onclick="ImportExport.printLegerReport()" class="btn btn-navy btn-sm">Cetak PDF Leger</button>
-                </div>
+                <div class="text-xs text-slate-500">Gunakan tombol Excel / PDF di bar atas untuk mengunduh Leger.</div>
               </div>
 
               <div class="table-container">
@@ -926,7 +944,7 @@
                 <!-- INTEGRASI NILAI SIKAP KE NILAI AKHIR -->
                 <div class="p-3 rounded bg-amber-50/60 border border-amber-200 space-y-2.5">
                   <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-amber-950">Integrasi Nilai Sikap (Spiritual & Sosial)</span>
+                    <span class="text-xs font-bold text-amber-950">Integrasi Nilai Sikap</span>
                     <span class="badge badge-gold text-[10px]">Non-Angka</span>
                   </div>
                   <div>
@@ -961,7 +979,7 @@
                       <input type="number" id="adj-att-weight" class="form-input py-1 num" min="0" max="50" step="1" value="15" oninput="AdjusterView.onParamChange()" />
                     </div>
                     <div class="text-[10.5px] text-slate-600 flex items-center">
-                      Konversi: SB=95, B=85, C=75, K=65 (rata-rata Spiritual & Sosial).
+                      Konversi: SB=95, B=85, C=75, K=65.
                     </div>
                   </div>
                 </div>
@@ -975,8 +993,6 @@
                   <button type="button" onclick="AdjusterView.applySimulation()" class="btn btn-primary btn-sm col-span-2">Terapkan Aturan Nilai Akhir</button>
                   <button type="button" onclick="AdjusterView.openSaveScenarioModal()" class="btn btn-gold btn-sm">Simpan Skenario</button>
                   <button type="button" onclick="AdjusterView.confirmReset()" class="btn btn-outline btn-sm">Reset</button>
-                  <button type="button" onclick="ImportExport.exportStudents('xlsx')" class="btn btn-outline btn-sm">Excel</button>
-                  <button type="button" onclick="ImportExport.printReport()" class="btn btn-navy btn-sm">PDF</button>
                 </div>
               </div>
 
@@ -1148,7 +1164,6 @@
                   <span class="badge badge-slate" id="history-count-badge">0</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-hist-del-selected" onclick="HistoryView.confirmDeleteSelected()" class="hidden btn btn-danger btn-sm">Hapus Terpilih (<span id="hist-sel-count">0</span>)</button>
                   <button type="button" onclick="HistoryView.confirmDeleteAll()" class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus Semua</button>
                   <button type="button" id="btn-compare-scenarios" onclick="HistoryView.openCompareModal()" class="btn btn-primary btn-sm" disabled>Bandingkan 2 Skenario</button>
                 </div>
@@ -1182,7 +1197,6 @@
                   <span class="badge badge-blue" id="admin-classes-count">0 Kelas</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-cls-del-selected" onclick="ClassesAdminView.confirmDeleteSelected()" class="hidden btn btn-danger btn-sm">Hapus Terpilih (<span id="cls-sel-count">0</span>)</button>
                   <button type="button" onclick="ClassesAdminView.confirmDeleteAll()" class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus Semua</button>
                   <button type="button" onclick="ClassesAdminView.openFormModal()" class="btn btn-primary btn-sm">
                     + Tambah Kelas Baru
@@ -1218,7 +1232,6 @@
                   <span class="badge badge-gold" id="admin-teachers-count">0 Akun</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-tch-del-selected" onclick="TeachersAdminView.confirmDeleteSelected()" class="hidden btn btn-danger btn-sm">Hapus Terpilih (<span id="tch-sel-count">0</span>)</button>
                   <button type="button" onclick="TeachersAdminView.confirmDeleteAll()" class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus Semua Guru</button>
                   <button type="button" onclick="TeachersAdminView.openFormModal()" class="btn btn-primary btn-sm">
                     + Tambah Guru / Admin
@@ -1422,6 +1435,17 @@
   </div>
 
   <div id="toast-container" class="toast-container"></div>
+  <!-- FLOATING BULK SELECTION BAR (TERAPUNG DI LUAR AREA TABEL) -->
+  <div id="floating-bulk-bar" class="floating-bulk-bar hidden">
+    <div class="flex items-center gap-2 text-xs">
+      <span class="w-2 h-2 rounded-full bg-[#F5C542]"></span>
+      <span><strong id="floating-bulk-count" class="num text-[#F5C542]">0</strong> <span id="floating-bulk-label">item terpilih</span></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="UI.clearCurrentBulkSelection()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-xs text-slate-200 transition">Batal</button>
+      <button type="button" onclick="UI.executeCurrentBulkDelete()" class="btn btn-danger btn-sm">Hapus Terpilih</button>
+    </div>
+  </div>
   <div id="print-report"></div>
 
   <script>
@@ -1687,21 +1711,24 @@
       getStudentAttitude(student, subject = null) {
         const subj = subject || this.getActiveSubject();
         if (!student || !student.attitudes || !student.attitudes[subj]) {
-          return { spiritual: 'B', social: 'B', note: '' };
+          return { grade: 'B', note: '' };
         }
+        const raw = student.attitudes[subj];
+        const grade = raw.grade || raw.spiritual || raw.social || 'B';
         return {
-          spiritual: student.attitudes[subj].spiritual || 'B',
-          social: student.attitudes[subj].social || 'B',
-          note: student.attitudes[subj].note || ''
+          grade,
+          note: raw.note || ''
         };
       },
 
       setStudentAttitude(student, attObj, subject = null) {
         const subj = subject || this.getActiveSubject();
         if (!student.attitudes || typeof student.attitudes !== 'object') student.attitudes = {};
+        const grade = attObj.grade || attObj.spiritual || 'B';
         student.attitudes[subj] = {
-          spiritual: attObj.spiritual || 'B',
-          social: attObj.social || 'B',
+          grade,
+          spiritual: grade,
+          social: grade,
           note: String(attObj.note || '').trim()
         };
       },
@@ -2369,21 +2396,17 @@
 
       computeStudentAttitudeNumeric(student, subject) {
         const att = Store.getStudentAttitude(student, subject);
-        const sp = this.ATTITUDE_NUMERIC[att.spiritual] ?? 85;
-        const so = this.ATTITUDE_NUMERIC[att.social] ?? 85;
+        const grade = att.grade || 'B';
         return {
-          spiritual: att.spiritual || 'B',
-          social: att.social || 'B',
-          numeric: (sp + so) / 2
+          grade,
+          numeric: this.ATTITUDE_NUMERIC[grade] ?? 85
         };
       },
 
       computeStudentAttitudeBonus(student, subject, bonusMap) {
         const att = Store.getStudentAttitude(student, subject);
         const map = bonusMap || { SB: 2, B: 1, C: 0, K: -2 };
-        const bSp = Number(map[att.spiritual] ?? 0);
-        const bSo = Number(map[att.social] ?? 0);
-        return (bSp + bSo) / 2;
+        return Number(map[att.grade || 'B'] ?? 0);
       },
 
       computeCompetitionRanks(items, scoreKey) {
@@ -2441,7 +2464,7 @@
               const attInfo = this.computeStudentAttitudeNumeric(s, subj);
               return {
                 studentId: s.id, nis: s.nis, name: s.name, className: s.className,
-                attitudeLabel: `${attInfo.spiritual}/${attInfo.social}`,
+                attitudeLabel: attInfo.grade,
                 originalScore: null, rawAdjusted: null, adjustedScore: null,
                 difference: null, originalRank: null, adjustedRank: null,
                 rankChange: null, passedKkmOrig: false, passedKkmAdj: false, clipped: false
@@ -2468,7 +2491,7 @@
           if (origScore === null || Number.isNaN(origScore)) {
             return {
               studentId: s.id, nis: s.nis, name: s.name, className: s.className,
-              attitudeLabel: `${attInfo.spiritual}/${attInfo.social}`,
+              attitudeLabel: attInfo.grade,
               originalScore: null, rawAdjusted: null, adjustedScore: null,
               difference: null, originalRank: null, adjustedRank: null,
               rankChange: null, passedKkmOrig: false, passedKkmAdj: false, clipped: false
@@ -2510,7 +2533,7 @@
 
           return {
             studentId: s.id, nis: s.nis, name: s.name, className: s.className,
-            attitudeLabel: `${attInfo.spiritual}/${attInfo.social}`,
+            attitudeLabel: attInfo.grade,
             originalScore: origScore, rawAdjusted: rawAfterBound, adjustedScore,
             difference, originalRank: null, adjustedRank: null, rankChange: null,
             passedKkmOrig: origScore >= config.kkm,
@@ -2721,6 +2744,39 @@
         if (btnEl) btnEl.innerHTML = isPassword ? this.EYE_OFF_SVG : this.EYE_OPEN_SVG;
       },
 
+      updateFloatingBulkBar(count = 0, label = 'item terpilih') {
+        const bar = document.getElementById('floating-bulk-bar');
+        const cntEl = document.getElementById('floating-bulk-count');
+        const lblEl = document.getElementById('floating-bulk-label');
+        if (!bar || !cntEl || !lblEl) return;
+        if (count > 0) {
+          cntEl.textContent = count;
+          lblEl.textContent = label;
+          bar.classList.remove('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      },
+
+      clearCurrentBulkSelection() {
+        const v = Router.current;
+        if (v === 'cp-manager') { CpManagerView.selectedIds.clear(); CpManagerView.render(); }
+        else if (v === 'students') { StudentsView.selectedIds.clear(); StudentsView.render(); }
+        else if (v === 'history') { HistoryView.selectedIds.clear(); HistoryView.render(); }
+        else if (v === 'classes-admin') { ClassesAdminView.selectedIds.clear(); ClassesAdminView.render(); }
+        else if (v === 'teachers-admin') { TeachersAdminView.selectedIds.clear(); TeachersAdminView.render(); }
+        this.updateFloatingBulkBar(0);
+      },
+
+      executeCurrentBulkDelete() {
+        const v = Router.current;
+        if (v === 'cp-manager') CpManagerView.confirmDeleteSelected();
+        else if (v === 'students') StudentsView.confirmDeleteSelected();
+        else if (v === 'history') HistoryView.confirmDeleteSelected();
+        else if (v === 'classes-admin') ClassesAdminView.confirmDeleteSelected();
+        else if (v === 'teachers-admin') TeachersAdminView.confirmDeleteSelected();
+      },
+
       toast(message, type = 'info') {
         const container = document.getElementById('toast-container');
         const el = document.createElement('div');
@@ -2893,6 +2949,7 @@
 
       navigateImmediate(viewId) {
         this.current = viewId;
+        UI.updateFloatingBulkBar(0);
         document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
         const target = document.getElementById(`view-${viewId}`);
         if (target) target.classList.add('active');
@@ -3101,12 +3158,7 @@
       },
 
       updateBulkUI() {
-        const btn = document.getElementById('btn-cp-del-selected');
-        const cnt = document.getElementById('cp-sel-count');
-        if (btn && cnt) {
-          cnt.textContent = this.selectedIds.size;
-          btn.classList.toggle('hidden', this.selectedIds.size === 0);
-        }
+        UI.updateFloatingBulkBar(this.selectedIds.size, 'CP terpilih');
       },
 
       render() {
@@ -3316,12 +3368,7 @@
       },
 
       updateBulkUI() {
-        const btn = document.getElementById('btn-std-del-selected');
-        const cnt = document.getElementById('std-sel-count');
-        if (btn && cnt) {
-          cnt.textContent = this.selectedIds.size;
-          btn.classList.toggle('hidden', this.selectedIds.size === 0 || !Store.isAdmin());
-        }
+        UI.updateFloatingBulkBar(Store.isAdmin() ? this.selectedIds.size : 0, 'siswa terpilih');
       },
 
       toggleSort(col) {
@@ -3417,7 +3464,7 @@
               <th class="sortable" onclick="StudentsView.toggleSort('className')">Kelas ${this.sortCol === 'className' ? (this.sortDir === 'asc' ? '↑' : '↓') : ''}</th>
               <th>JK</th>
               <th class="sortable num text-right bg-blue-50/70 text-blue-900" onclick="StudentsView.toggleSort('originalScore')">Nilai ${Utils.escapeHtml(activeSubj)} ${this.sortCol === 'originalScore' ? (this.sortDir === 'asc' ? '↑' : '↓') : ''}</th>
-              <th>Sikap (Sp/So)</th>
+              <th>Sikap</th>
               <th>Deskripsi CP</th>
               <th>Status KKM</th>
             </tr>
@@ -3466,7 +3513,7 @@
                 <td><span class="badge badge-slate">${Utils.escapeHtml(s.className)}</span></td>
                 <td>${Utils.escapeHtml(s.gender || '-')}</td>
                 <td class="num text-right font-bold text-blue-800 bg-blue-50/30">${score !== null ? score : '<span class="text-slate-400 font-normal">-</span>'}</td>
-                <td><span class="badge badge-blue">${Utils.escapeHtml(att.spiritual)} / ${Utils.escapeHtml(att.social)}</span></td>
+                <td><span class="badge badge-blue">${Utils.escapeHtml(att.grade)}</span></td>
                 <td class="text-[11px] text-slate-600 max-w-xs truncate" title="${Utils.escapeHtml(narrative)}">${Utils.escapeHtml(narrative)}</td>
                 <td>${statusHtml}</td>
               </tr>
@@ -3838,9 +3885,8 @@
             <th>Kelas</th>
             ${cps.map(cp => `<th class="w-24 bg-slate-100 text-blue-900" title="${Utils.escapeHtml(cp.description)}">${Utils.escapeHtml(cp.code)}</th>`).join('')}
             <th class="w-32 bg-blue-50/70 text-blue-950">Nilai Asli</th>
-            <th class="w-24 bg-amber-50/70 text-amber-950">Spiritual</th>
-            <th class="w-24 bg-amber-50/70 text-amber-950">Sosial</th>
-            <th class="w-40 bg-amber-50/70 text-amber-950">Catatan Sikap</th>
+            <th class="w-24 bg-amber-50/70 text-amber-950">Sikap</th>
+            <th class="w-44 bg-amber-50/70 text-amber-950">Catatan Sikap</th>
             <th>Status</th>
             <th class="num text-right">Nilai Akhir</th>
           </tr>
@@ -3852,7 +3898,7 @@
           return matchQ && matchCls;
         });
 
-        const colSpan = 10 + cps.length;
+        const colSpan = 9 + cps.length;
         const tbody = document.getElementById('input-scores-body');
         if (!list.length) {
           tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center py-8 text-slate-400">Belum ada data siswa pada kelas terpilih.</td></tr>`;
@@ -3905,13 +3951,8 @@
                   oninput='InputScoresView.onScoreInput(${Utils.inlineArg(s.id)}, this)' />
               </td>
               <td class="bg-amber-50/20">
-                <select class="form-select py-1 text-xs font-semibold" onchange='InputScoresView.onAttitudeChange(${Utils.inlineArg(s.id)}, "spiritual", this.value)'>
-                  ${attOptions.map(opt => `<option value="${opt}" ${att.spiritual === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-                </select>
-              </td>
-              <td class="bg-amber-50/20">
-                <select class="form-select py-1 text-xs font-semibold" onchange='InputScoresView.onAttitudeChange(${Utils.inlineArg(s.id)}, "social", this.value)'>
-                  ${attOptions.map(opt => `<option value="${opt}" ${att.social === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                <select class="form-select py-1 text-xs font-semibold" onchange='InputScoresView.onAttitudeChange(${Utils.inlineArg(s.id)}, "grade", this.value)'>
+                  ${attOptions.map(opt => `<option value="${opt}" ${att.grade === opt ? 'selected' : ''}>${opt}</option>`).join('')}
                 </select>
               </td>
               <td class="bg-amber-50/20">
@@ -3930,9 +3971,13 @@
 
       onAttitudeChange(studentId, field, value) {
         if (!this.draftAttitudes[studentId]) {
-          this.draftAttitudes[studentId] = { spiritual: 'B', social: 'B', note: '' };
+          this.draftAttitudes[studentId] = { grade: 'B', note: '' };
         }
         this.draftAttitudes[studentId][field] = value;
+        if (field === 'grade') {
+          this.draftAttitudes[studentId].spiritual = value;
+          this.draftAttitudes[studentId].social = value;
+        }
         this.hasUnsaved = true;
         this.updateUnsavedUI();
       },
@@ -4692,12 +4737,7 @@
       },
 
       updateBulkUI() {
-        const btn = document.getElementById('btn-hist-del-selected');
-        const cnt = document.getElementById('hist-sel-count');
-        if (btn && cnt) {
-          cnt.textContent = this.selectedIds.size;
-          btn.classList.toggle('hidden', this.selectedIds.size === 0);
-        }
+        UI.updateFloatingBulkBar(this.selectedIds.size, 'riwayat terpilih');
       },
 
       render() {
@@ -4904,12 +4944,7 @@
       },
 
       updateBulkUI() {
-        const btn = document.getElementById('btn-cls-del-selected');
-        const cnt = document.getElementById('cls-sel-count');
-        if (btn && cnt) {
-          cnt.textContent = this.selectedIds.size;
-          btn.classList.toggle('hidden', this.selectedIds.size === 0);
-        }
+        UI.updateFloatingBulkBar(this.selectedIds.size, 'kelas terpilih');
       },
 
       render() {
@@ -5134,12 +5169,7 @@
       },
 
       updateBulkUI() {
-        const btn = document.getElementById('btn-tch-del-selected');
-        const cnt = document.getElementById('tch-sel-count');
-        if (btn && cnt) {
-          cnt.textContent = this.selectedIds.size;
-          btn.classList.toggle('hidden', this.selectedIds.size === 0);
-        }
+        UI.updateFloatingBulkBar(this.selectedIds.size, 'akun terpilih');
       },
 
       render() {
@@ -5157,36 +5187,29 @@
 
         const tbody = document.getElementById('admin-teachers-body');
         if (!teachers.length) {
-          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada akun guru.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada akun guru/admin terdaftar.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = teachers.map((t, idx) => {
-          const isAdm = t.role === 'admin';
           const isSelf = t.id === Store.session.teacherId;
-          const mapelHtml = isAdm
-            ? '<span class="text-xs text-slate-400 italic">Administrasi Sekolah (Non-Mapel)</span>'
-            : (t.subjects || []).map(s => `<span class="badge badge-slate">${Utils.escapeHtml(s)}</span>`).join('');
+          const isAdm = t.role === 'admin';
           return `
             <tr>
-              <td class="text-center">${!isSelf ? `<input type="checkbox" ${this.selectedIds.has(t.id) ? 'checked' : ''} onchange='TeachersAdminView.toggleSelect(${Utils.inlineArg(t.id)}, this.checked)' class="rounded border-slate-300 text-blue-600" />` : '-'}</td>
+              <td class="text-center">
+                <input type="checkbox" ${isSelf ? 'disabled' : ''} ${this.selectedIds.has(t.id) ? 'checked' : ''} onchange='TeachersAdminView.toggleSelect(${Utils.inlineArg(t.id)}, this.checked)' class="rounded border-slate-300 text-blue-600" />
+              </td>
               <td class="num text-slate-500">${idx + 1}</td>
-              <td class="font-semibold text-[#172033]">
+              <td class="font-bold text-[#172033]">
                 ${Utils.escapeHtml(t.name)}
-                ${isSelf ? '<span class="badge badge-slate ml-1">Anda</span>' : ''}
+                ${isSelf ? '<span class="badge badge-blue ml-1 text-[10px]">Anda</span>' : ''}
               </td>
-              <td class="num text-slate-600">${Utils.escapeHtml(t.username || t.nip)}</td>
-              <td>
-                ${isAdm
-                  ? '<span class="badge badge-gold">Admin Sekolah</span>'
-                  : '<span class="badge badge-blue">Guru Mapel</span>'}
-              </td>
-              <td>
-                <div class="flex flex-wrap gap-1">${mapelHtml}</div>
-              </td>
+              <td class="num text-slate-600">${Utils.escapeHtml(t.nip || t.username)}</td>
+              <td>${isAdm ? '<span class="badge badge-gold">Admin Sekolah</span>' : '<span class="badge badge-blue">Guru Mapel</span>'}</td>
+              <td class="text-xs text-slate-700">${isAdm ? '<span class="text-slate-400 italic">Administrasi Sekolah</span>' : Utils.escapeHtml((t.subjects || []).join(', ') || '-')}</td>
               <td class="text-right whitespace-nowrap space-x-1">
                 <button type="button" onclick='TeachersAdminView.openFormModal(${Utils.inlineArg(t.id)})' class="btn btn-outline btn-sm">Edit</button>
-                ${!isSelf ? `<button type="button" onclick='TeachersAdminView.confirmDelete(${Utils.inlineArg(t.id)})' class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus</button>` : ''}
+                ${isSelf ? '' : `<button type="button" onclick='TeachersAdminView.confirmDelete(${Utils.inlineArg(t.id)})' class="btn btn-outline btn-sm text-rose-600 border-rose-200 hover:bg-rose-50">Hapus</button>`}
               </td>
             </tr>
           `;
@@ -5499,274 +5522,11 @@
 
         Store.save(true, true);
         UI.syncGlobalChrome();
-        UI.toast('Identitas sekolah disimpan.', 'success');
-      },
-
-      renderCategoriesEditor() {
-        const container = document.getElementById('categories-editor');
-        container.innerHTML = this.draftCategories.map((c, idx) => `
-          <div class="grid grid-cols-12 gap-2 items-center p-2 rounded bg-slate-50 border border-slate-200">
-            <div class="col-span-4">
-              <input type="text" class="form-input py-1 text-xs" value="${Utils.escapeHtml(c.label)}" onchange="SettingsView.updateCat(${idx}, 'label', this.value)" placeholder="Label" />
-            </div>
-            <div class="col-span-3">
-              <input type="number" class="form-input py-1 text-xs num" step="0.01" value="${c.min}" onchange="SettingsView.updateCat(${idx}, 'min', Number(this.value))" />
-            </div>
-            <div class="col-span-3">
-              <input type="number" class="form-input py-1 text-xs num" step="0.01" value="${c.max}" onchange="SettingsView.updateCat(${idx}, 'max', Number(this.value))" />
-            </div>
-            <div class="col-span-2 flex items-center justify-end gap-1">
-              <input type="color" class="w-6 h-6 border-0 bg-transparent cursor-pointer" value="${Utils.escapeHtml(c.color)}" onchange="SettingsView.updateCat(${idx}, 'color', this.value)" />
-              <button type="button" onclick="SettingsView.removeCategoryRow(${idx})" class="text-rose-600 hover:bg-rose-100 p-1 rounded" title="Hapus">✕</button>
-            </div>
-          </div>
-        `).join('');
-      },
-
-      updateCat(idx, field, val) {
-        if (this.draftCategories[idx]) {
-          this.draftCategories[idx][field] = val;
-        }
-      },
-
-      addCategoryRow() {
-        this.draftCategories.push({ id: Utils.uid('cat'), label: 'Predikat Baru', min: 0, max: 0, color: '#64748B' });
-        this.renderCategoriesEditor();
-      },
-
-      removeCategoryRow(idx) {
-        if (this.draftCategories.length <= 1) {
-          UI.toast('Minimal 1 kategori.', 'warning');
-          return;
-        }
-        this.draftCategories.splice(idx, 1);
-        this.renderCategoriesEditor();
-      },
-
-      saveCategories() {
-        if (!Store.isAdmin()) return;
-        const errBox = document.getElementById('categories-error');
-        const cats = this.draftCategories.map(c => ({ ...c, label: String(c.label || '').trim() }));
-
-        for (const c of cats) {
-          if (!c.label) {
-            errBox.textContent = 'Label kategori tidak boleh kosong.';
-            errBox.classList.remove('hidden');
-            return;
-          }
-          if (c.min > c.max || c.min < 0 || c.max > 100) {
-            errBox.textContent = `Rentang "${c.label}" harus valid (0–100).`;
-            errBox.classList.remove('hidden');
-            return;
-          }
-        }
-
-        const sorted = cats.slice().sort((a, b) => a.min - b.min);
-        for (let i = 1; i < sorted.length; i++) {
-          if (sorted[i].min <= sorted[i - 1].max) {
-            errBox.textContent = `Rentang "${sorted[i - 1].label}" dan "${sorted[i].label}" bertumpuk.`;
-            errBox.classList.remove('hidden');
-            return;
-          }
-        }
-
-        errBox.classList.add('hidden');
-        Store.state.settings.categories = cats;
-        Store.save(true, true);
-        UI.toast('Kategori disimpan.', 'success');
-      },
-
-      resetCategories() {
-        this.draftCategories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-        this.renderCategoriesEditor();
-      }
-    };
-
-    /* =========================================================
-       11. IMPORT / EXPORT & STYLED COLORED EXCEL/PDF ENGINE
-       ========================================================= */
-    const ImportExport = {
-      openImportModal() {
-        if (!Store.isAdmin()) {
-          UI.toast('Hanya Admin Sekolah yang dapat mengimpor master data siswa.', 'warning');
-          return;
-        }
-        UI.openModal({
-          title: 'Import Master Data Siswa (Admin)',
-          size: 'modal-lg',
-          bodyHtml: `
-            <div class="space-y-3 text-xs">
-              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-slate-50 border border-slate-200">
-                <span class="text-slate-700 font-medium">Format Kolom: <strong>NIS, Nama Siswa, Kelas, JK (L/P)</strong></span>
-                <button type="button" onclick="ImportExport.downloadTemplateCsv()" class="btn btn-outline btn-sm">Download Template CSV</button>
-              </div>
-              <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" class="form-input" onchange="ImportExport.handleFileSelect(event)" />
-              <div id="import-preview-area" class="hidden space-y-2">
-                <div id="import-summary-banner" class="p-2.5 rounded border"></div>
-                <div class="table-container max-h-56 overflow-y-auto no-scrollbar border border-slate-200 rounded">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th>Baris</th>
-                        <th>NIS</th>
-                        <th>Nama</th>
-                        <th>Kelas</th>
-                        <th>JK</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody id="import-preview-tbody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          `,
-          footerHtml: `
-            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
-            <button type="button" id="btn-confirm-import" class="btn btn-primary btn-sm" disabled onclick="ImportExport.commitImport()">Import Siswa</button>
-          `
-        });
-      },
-
-      downloadTemplateCsv() {
-        const firstClass = Store.getAllClassNames()[0] || 'X IPA 1';
-        const csv = `NIS,Nama Siswa,Kelas,JK\n2025101,Ahmad Fauzi,${firstClass},L\n2025102,Siti Rahmawati,${firstClass},P\n`;
-        Utils.downloadFile(csv, 'Template_Master_Siswa_EduGrade.csv', 'text/csv;charset=utf-8;');
-      },
-
-      parsedRows: [],
-
-      async handleFileSelect(event) {
-        const file = event.target.files?.[0];
-        if (!file) return;
-        try {
-          let rawRows = [];
-          if (file.name.toLowerCase().endsWith('.csv')) {
-            const text = await file.text();
-            rawRows = this.parseCsvText(text);
-          } else {
-            if (typeof window.XLSX === 'undefined') {
-              UI.toast('Parser XLSX membutuhkan koneksi.', 'danger');
-              return;
-            }
-            const buf = await file.arrayBuffer();
-            const wb = window.XLSX.read(buf, { type: 'array' });
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            rawRows = window.XLSX.utils.sheet_to_json(ws, { defval: '' });
-          }
-          this.validateImportRows(rawRows);
-        } catch (err) {
-          UI.toast('Gagal membaca file.', 'danger');
-        }
-      },
-
-      parseCsvText(text) {
-        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-        if (lines.length < 2) return [];
-        const sep = lines[0].includes(';') ? ';' : ',';
-        const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ''));
-        return lines.slice(1).map(line => {
-          const vals = line.split(sep).map(v => v.trim().replace(/^"|"$/g, ''));
-          const obj = {};
-          headers.forEach((h, i) => { obj[h] = vals[i] ?? ''; });
-          return obj;
-        });
-      },
-
-      validateImportRows(rawRows) {
-        const existingNis = new Set(Store.state.students.map(s => s.nis.toLowerCase()));
-        const fileNis = new Set();
-        this.parsedRows = [];
-        let validCount = 0;
-        let errorCount = 0;
-
-        rawRows.forEach((r, idx) => {
-          const keys = Object.keys(r);
-          const findVal = (patterns) => {
-            const k = keys.find(key => patterns.some(p => key.toLowerCase().includes(p)));
-            return k ? String(r[k]).trim() : '';
-          };
-
-          const nis = findVal(['nis']);
-          const name = findVal(['nama', 'name']);
-          const className = findVal(['kelas', 'class', 'rombel']);
-          const genderRaw = findVal(['jk', 'kelamin', 'gender']).toUpperCase();
-          const gender = (genderRaw === 'L' || genderRaw === 'P') ? genderRaw : '';
-
-          const errors = [];
-          if (!nis) errors.push('NIS kosong');
-          if (!name) errors.push('Nama kosong');
-          if (!className) errors.push('Kelas kosong');
-          if (nis && fileNis.has(nis.toLowerCase())) errors.push('Duplikat');
-          if (nis) fileNis.add(nis.toLowerCase());
-
-          const isUpdate = nis && existingNis.has(nis.toLowerCase());
-          const valid = errors.length === 0;
-          if (valid) validCount++;
-          else errorCount++;
-
-          this.parsedRows.push({ rowNum: idx + 2, nis, name, className, gender, valid, isUpdate, errors });
-        });
-
-        document.getElementById('import-preview-area').classList.remove('hidden');
-        const banner = document.getElementById('import-summary-banner');
-        banner.className = `p-2.5 rounded border ${errorCount > 0 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-green-50 border-green-200 text-green-900'}`;
-        banner.innerHTML = `<strong>${validCount} valid</strong>, <strong>${errorCount} error</strong>.`;
-
-        document.getElementById('import-preview-tbody').innerHTML = this.parsedRows.slice(0, 50).map(r => `
-          <tr>
-            <td class="num">${r.rowNum}</td>
-            <td class="num">${Utils.escapeHtml(r.nis || '-')}</td>
-            <td>${Utils.escapeHtml(r.name || '-')}</td>
-            <td>${Utils.escapeHtml(r.className || '-')}</td>
-            <td>${Utils.escapeHtml(r.gender || '-')}</td>
-            <td>${r.valid ? (r.isUpdate ? '<span class="badge badge-blue">Update</span>' : '<span class="badge badge-success">Baru</span>') : `<span class="badge badge-danger">${Utils.escapeHtml(r.errors.join(', '))}</span>`}</td>
-          </tr>
-        `).join('');
-
-        document.getElementById('btn-confirm-import').disabled = validCount === 0;
-      },
-
-      commitImport() {
-        if (!Store.isAdmin()) return;
-        const validRows = this.parsedRows.filter(r => r.valid);
-        if (!validRows.length) return;
-
-        const now = new Date().toISOString();
-        if (!Array.isArray(Store.state.classes)) Store.state.classes = [];
-
-        validRows.forEach(r => {
-          if (!Store.state.classes.some(c => c.name.toLowerCase() === r.className.toLowerCase())) {
-            Store.state.classes.push({ id: Utils.uid('cls'), name: r.className, gradeLevel: '', homeroomTeacher: '' });
-          }
-
-          Store.state.deletedNis = (Store.state.deletedNis || []).filter(n => n.toLowerCase() !== r.nis.toLowerCase());
-          const existing = Store.state.students.find(s => s.nis.toLowerCase() === r.nis.toLowerCase());
-          if (existing) {
-            existing.name = r.name;
-            existing.className = r.className;
-            if (r.gender) existing.gender = r.gender;
-            existing.updatedAt = now;
-          } else {
-            const newStd = {
-              id: Utils.uid('std'),
-              nis: r.nis, name: r.name, className: r.className,
-              gender: r.gender || '',
-              scores: {}, cpScores: {}, attitudes: {},
-              createdAt: now, updatedAt: now
-            };
-            Store.state.students.push(newStd);
-          }
-        });
-
-        Store.save(true, true);
-        UI.closeModal();
-        UI.syncGlobalChrome();
         StudentsView.render();
         UI.toast(`${validRows.length} siswa diimpor ke master data.`, 'success');
       },
 
-      /* --- IMPORT NILAI KHUSUS GURU MAPEL (HANYA KE NIS TERDAFTAR) --- */
+      /* --- IMPORT NILAI KHUSUS GURU MAPEL (FORMAT LENGKAP SAMA SEPERTI MASTER SISWA + KOLOM NILAI) --- */
       parsedScoreRows: [],
 
       openTeacherScoreImportModal() {
@@ -5777,8 +5537,8 @@
           bodyHtml: `
             <div class="space-y-3 text-xs">
               <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-blue-50/70 border border-blue-200">
-                <span class="text-blue-950 font-medium">Format Kolom: <strong>NIS, Nilai</strong> (mencocokkan ke NIS siswa terdaftar dari Admin)</span>
-                <button type="button" onclick="ImportExport.downloadTeacherScoreTemplate()" class="btn btn-outline btn-sm">Download Template CSV</button>
+                <span class="text-blue-950 font-medium">Format Kolom: <strong>NIS, Nama Siswa, Kelas, JK, Nilai</strong> (divalidasi terhadap master data siswa)</span>
+                <button type="button" onclick="ImportExport.downloadTeacherScoreTemplate()" class="btn btn-outline btn-sm">Download Template (.xlsx)</button>
               </div>
               <input type="file" id="import-teacher-score-input" accept=".csv,.xlsx,.xls" class="form-input" onchange="ImportExport.handleTeacherScoreFile(event)" />
               <div id="import-tscore-preview-area" class="hidden space-y-2">
@@ -5789,7 +5549,9 @@
                       <tr>
                         <th>Baris</th>
                         <th>NIS</th>
-                        <th>Nama Siswa (Master)</th>
+                        <th>Nama Siswa</th>
+                        <th>Kelas</th>
+                        <th>JK</th>
                         <th class="num text-right">Nilai</th>
                         <th>Status</th>
                       </tr>
@@ -5809,13 +5571,35 @@
 
       downloadTeacherScoreTemplate() {
         const activeSubj = Store.getActiveSubject();
-        const header = 'NIS,Nama Siswa,Nilai\n';
-        const rows = Store.state.students.map(s => {
-          const sc = Store.getStudentScore(s, activeSubj);
-          return `${s.nis},"${s.name}",${sc !== null ? sc : ''}`;
-        }).join('\n');
         const safeSubj = activeSubj.replace(/[^a-zA-Z0-9_-]/g, '_');
-        Utils.downloadFile(header + rows, `Template_Nilai_${safeSubj}.csv`, 'text/csv;charset=utf-8;');
+        const rowsData = Store.state.students.map((s, idx) => {
+          const sc = Store.getStudentScore(s, activeSubj);
+          return [
+            idx + 1,
+            String(s.nis),
+            String(s.name),
+            String(s.className),
+            String(s.gender || ''),
+            sc !== null ? Number(sc) : ''
+          ];
+        });
+
+        if (typeof window.XLSX !== 'undefined') {
+          const aoa = [
+            ['No', 'NIS', 'Nama Siswa', 'Kelas', 'JK', 'Nilai'],
+            ...rowsData
+          ];
+          const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+          ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 28 }, { wch: 14 }, { wch: 6 }, { wch: 12 }];
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Template_Nilai');
+          window.XLSX.writeFile(wb, `Template_Nilai_${safeSubj}.xlsx`);
+          return;
+        }
+
+        const header = 'No,NIS,Nama Siswa,Kelas,JK,Nilai\n';
+        const csvRows = rowsData.map(r => `${r[0]},"${r[1]}","${r[2]}","${r[3]}","${r[4]}",${r[5]}`).join('\n');
+        Utils.downloadFile(header + csvRows, `Template_Nilai_${safeSubj}.csv`, 'text/csv;charset=utf-8;');
       },
 
       async handleTeacherScoreFile(event) {
@@ -5856,6 +5640,9 @@
           };
 
           const nis = findVal(['nis']);
+          const fileName = findVal(['nama', 'name']);
+          const fileClass = findVal(['kelas', 'class', 'rombel']);
+          const fileGender = findVal(['jk', 'kelamin', 'gender']).toUpperCase();
           const scoreRaw = findVal(['nilai', 'score', 'angka']);
           const student = nis ? byNis.get(nis.toLowerCase()) : null;
           const score = Utils.parseScore(scoreRaw);
@@ -5863,6 +5650,14 @@
           const errors = [];
           if (!nis) errors.push('NIS kosong');
           else if (!student) errors.push('NIS tidak terdaftar');
+          if (!fileName) errors.push('Nama wajib diisi');
+          else if (student && student.name.toLowerCase() !== fileName.toLowerCase()) {
+            errors.push(`Nama tidak cocok (${student.name})`);
+          }
+          if (!fileClass) errors.push('Kelas wajib diisi');
+          else if (student && student.className.toLowerCase() !== fileClass.toLowerCase()) {
+            errors.push(`Kelas tidak cocok (${student.className})`);
+          }
           if (Number.isNaN(score)) errors.push('Nilai harus 0–100');
 
           const valid = errors.length === 0;
@@ -5872,6 +5667,9 @@
           this.parsedScoreRows.push({
             rowNum: idx + 2,
             nis,
+            fileName: fileName || student?.name || '-',
+            fileClass: fileClass || student?.className || '-',
+            fileGender: fileGender || student?.gender || '-',
             student,
             score,
             valid,
@@ -5882,15 +5680,17 @@
         document.getElementById('import-tscore-preview-area').classList.remove('hidden');
         const banner = document.getElementById('import-tscore-banner');
         banner.className = `p-2.5 rounded border ${errorCount > 0 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-green-50 border-green-200 text-green-900'}`;
-        banner.innerHTML = `<strong>${validCount} cocok</strong>, <strong>${errorCount} dilewati</strong>.`;
+        banner.innerHTML = `<strong>${validCount} cocok & terverifikasi</strong>, <strong>${errorCount} dilewati</strong>.`;
 
         document.getElementById('import-tscore-tbody').innerHTML = this.parsedScoreRows.slice(0, 50).map(r => `
           <tr>
             <td class="num">${r.rowNum}</td>
             <td class="num">${Utils.escapeHtml(r.nis || '-')}</td>
-            <td>${Utils.escapeHtml(r.student?.name || '-')}</td>
+            <td>${Utils.escapeHtml(r.fileName)}</td>
+            <td>${Utils.escapeHtml(r.fileClass)}</td>
+            <td>${Utils.escapeHtml(r.fileGender)}</td>
             <td class="num text-right">${Number.isNaN(r.score) ? '-' : (r.score ?? '-')}</td>
-            <td>${r.valid ? '<span class="badge badge-success">Cocok</span>' : `<span class="badge badge-danger">${Utils.escapeHtml(r.errors.join(', '))}</span>`}</td>
+            <td>${r.valid ? '<span class="badge badge-success">Terverifikasi</span>' : `<span class="badge badge-danger">${Utils.escapeHtml(r.errors.join(', '))}</span>`}</td>
           </tr>
         `).join('');
 
@@ -5907,47 +5707,67 @@
         InputScoresView.updateUnsavedUI();
         UI.closeModal();
         InputScoresView.render();
-        UI.toast(`${validRows.length} nilai dimuat. Klik Simpan Nilai & Sikap untuk menyimpan.`, 'success');
+        UI.toast(`${validRows.length} nilai terverifikasi dimuat. Klik Simpan Nilai & Sikap.`, 'success');
       },
 
-      /* --- EXPORT EXCEL BERWARNA & BERGARIS TEGAS --- */
-      buildStyledHtmlTableExport({ title, subtitle, metaLine, headers, rows, filename }) {
-        const headerHtml = headers.map(h => {
-          const bg = h.bg || '#0B1228';
-          const color = h.color || '#FFFFFF';
-          const align = h.align || 'left';
-          return `<th style="background-color:${bg};color:${color};font-weight:bold;border:1px solid #334155;padding:7px 9px;text-align:${align};font-size:10pt;">${Utils.escapeHtml(h.label)}</th>`;
-        }).join('');
+      /* --- EXPORT EXCEL MURNI .XLSX (ANTI KONVERSI TANGGAL) --- */
+      writePureXlsxFile({ title, subtitle, metaLine, sheetName, headers, rows, filename }) {
+        if (typeof window.XLSX === 'undefined') {
+          UI.toast('Library Excel (.xlsx) membutuhkan koneksi internet.', 'danger');
+          return;
+        }
 
-        const bodyHtml = rows.map((r, rIdx) => {
-          const rowBg = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
-          const cells = r.map((cell, cIdx) => {
-            const h = headers[cIdx] || {};
-            const align = (cell && typeof cell === 'object' && cell.align) ? cell.align : (h.align || 'left');
-            const bg = (cell && typeof cell === 'object' && cell.bg) ? cell.bg : rowBg;
-            const color = (cell && typeof cell === 'object' && cell.color) ? cell.color : '#172033';
-            const weight = (cell && typeof cell === 'object' && cell.bold) ? 'bold' : 'normal';
+        const aoa = [
+          [title],
+          [subtitle],
+          [metaLine],
+          [],
+          headers.map(h => h.label),
+          ...rows.map(r => r.map(cell => {
             const val = (cell && typeof cell === 'object' && 'value' in cell) ? cell.value : cell;
-            return `<td style="background-color:${bg};color:${color};font-weight:${weight};border:1px solid #CBD5E1;padding:6px 8px;text-align:${align};font-size:9.5pt;">${Utils.escapeHtml(val ?? '')}</td>`;
-          }).join('');
-          return `<tr>${cells}</tr>`;
-        }).join('');
+            if (val === null || val === undefined || val === '-') return '';
+            return val;
+          }))
+        ];
 
-        const htmlDoc = `
-          <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-          <head><meta charset="UTF-8" /></head>
-          <body style="font-family:Inter,Arial,sans-serif;">
-            <table style="border-collapse:collapse;width:100%;">
-              <tr><td colspan="${headers.length}" style="font-size:14pt;font-weight:bold;color:#0B1228;padding:4px 0;">${Utils.escapeHtml(title)}</td></tr>
-              <tr><td colspan="${headers.length}" style="font-size:10.5pt;color:#1E3A8A;font-weight:bold;padding:2px 0;">${Utils.escapeHtml(subtitle)}</td></tr>
-              <tr><td colspan="${headers.length}" style="font-size:9pt;color:#475569;padding:2px 0 10px 0;">${Utils.escapeHtml(metaLine)}</td></tr>
-              <thead><tr>${headerHtml}</tr></thead>
-              <tbody>${bodyHtml}</tbody>
-            </table>
-          </body>
-          </html>
-        `;
-        Utils.downloadFile(htmlDoc, filename.replace(/\.xlsx$/i, '.xls'), 'application/vnd.ms-excel;charset=utf-8;');
+        const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+        const headerRowIdx = 4;
+
+        for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+          const sheetRow = headerRowIdx + 1 + rIdx;
+          for (let cIdx = 0; cIdx < headers.length; cIdx++) {
+            const cellSpec = rows[rIdx][cIdx];
+            const addr = window.XLSX.utils.encode_cell({ r: sheetRow, c: cIdx });
+            const cellObj = ws[addr];
+            if (!cellObj) continue;
+
+            const isTextCol = (cellSpec && typeof cellSpec === 'object' && cellSpec.type === 's') || headers[cIdx].type === 's';
+            if (isTextCol) {
+              cellObj.t = 's';
+              cellObj.v = String(cellObj.v ?? '');
+              cellObj.z = '@';
+            } else if (typeof cellObj.v === 'number' && Number.isFinite(cellObj.v)) {
+              cellObj.t = 'n';
+              cellObj.z = Number.isInteger(cellObj.v) ? '0' : '0.00';
+            }
+          }
+        }
+
+        ws['!cols'] = headers.map((h, cIdx) => {
+          let maxLen = String(h.label || '').length + 3;
+          rows.forEach(r => {
+            const cell = r[cIdx];
+            const v = (cell && typeof cell === 'object' && 'value' in cell) ? cell.value : cell;
+            const len = String(v ?? '').length + 2;
+            if (len > maxLen) maxLen = len;
+          });
+          return { wch: Math.min(48, Math.max(8, maxLen)) };
+        });
+
+        const wb = window.XLSX.utils.book_new();
+        const safeSheet = String(sheetName || 'Data').replace(/[\[\]\*\?\/\\:]/g, '').slice(0, 31) || 'Data';
+        window.XLSX.utils.book_append_sheet(wb, ws, safeSheet);
+        window.XLSX.writeFile(wb, filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`);
       },
 
       exportStudents(format = 'xlsx') {
@@ -5965,60 +5785,59 @@
         const sim = GradeEngine.simulate(Store.state.students, cfg, activeSubj);
 
         const headers = [
-          { label: 'No', align: 'center', bg: '#0B1228' },
-          { label: 'NIS', align: 'center', bg: '#0B1228' },
-          { label: 'Nama Siswa', align: 'left', bg: '#0B1228' },
-          { label: 'Kelas', align: 'center', bg: '#0B1228' },
-          ...cps.map(cp => ({ label: cp.code, align: 'right', bg: '#1E3A8A' })),
-          { label: 'Nilai Asli', align: 'right', bg: '#334155' },
-          { label: 'Sikap (Sp/So)', align: 'center', bg: '#92400E' },
-          { label: 'Nilai Akhir', align: 'right', bg: '#1D4ED8' },
-          { label: 'Selisih', align: 'right', bg: '#1E3A8A' },
-          { label: 'Rank', align: 'center', bg: '#0B1228' },
-          { label: 'Status KKM', align: 'center', bg: '#0B1228' },
-          { label: 'Predikat', align: 'center', bg: '#0B1228' },
-          { label: 'Deskripsi Capaian Rapor', align: 'left', bg: '#0B1228' }
+          { label: 'No', type: 'n' },
+          { label: 'NIS', type: 's' },
+          { label: 'Nama Siswa', type: 's' },
+          { label: 'Kelas', type: 's' },
+          ...cps.map(cp => ({ label: cp.code, type: 'n' })),
+          { label: 'Nilai Asli', type: 'n' },
+          { label: 'Sikap', type: 's' },
+          { label: 'Nilai Akhir', type: 'n' },
+          { label: 'Selisih', type: 'n' },
+          { label: 'Rank', type: 'n' },
+          { label: 'Status KKM', type: 's' },
+          { label: 'Predikat', type: 's' },
+          { label: 'Deskripsi Capaian Rapor', type: 's' }
         ];
 
         const rows = sim.results.map((r, idx) => {
           const stObj = Store.state.students.find(st => st.id === r.studentId);
           const att = Store.getStudentAttitude(stObj, activeSubj);
-          const statusCell = r.originalScore === null
-            ? { value: '-', align: 'center' }
-            : (r.passedKkmAdj
-              ? { value: 'Tuntas', align: 'center', bg: '#DCFCE7', color: '#166534', bold: true }
-              : { value: 'Belum Tuntas', align: 'center', bg: '#FEE2E2', color: '#991B1B', bold: true });
+          const origNum = (r.originalScore !== null && r.originalScore !== undefined) ? Number(r.originalScore) : null;
+          const adjNum = (r.adjustedScore !== null && r.adjustedScore !== undefined) ? Number(r.adjustedScore) : null;
+          const diffNum = (r.difference !== null && r.difference !== undefined) ? Number(r.difference) : null;
 
           return [
-            { value: idx + 1, align: 'center' },
-            { value: r.nis, align: 'center' },
-            { value: r.name, align: 'left', bold: true },
-            { value: r.className, align: 'center' },
+            { value: idx + 1, type: 'n' },
+            { value: String(r.nis), type: 's' },
+            { value: String(r.name), type: 's' },
+            { value: String(r.className), type: 's' },
             ...cps.map(cp => {
               const val = stObj ? Store.getStudentCpScore(stObj, cp.id, activeSubj) : null;
-              return { value: val !== null ? val : '-', align: 'right' };
+              return { value: val !== null ? Number(val) : null, type: 'n' };
             }),
-            { value: r.originalScore ?? '-', align: 'right' },
-            { value: `${att.spiritual} / ${att.social}`, align: 'center', bg: '#FEF3C7', color: '#92400E', bold: true },
-            { value: r.adjustedScore !== null ? Utils.fmtNum(r.adjustedScore, cfg.rounding) : '-', align: 'right', bg: '#DBEAFE', color: '#1E40AF', bold: true },
-            { value: r.difference !== null ? Utils.fmtDiff(r.difference, cfg.rounding) : '-', align: 'right', color: r.difference > 0 ? '#166534' : '#64748B' },
-            { value: r.adjustedRank ? `#${r.adjustedRank}` : '-', align: 'center', bold: true },
-            statusCell,
-            { value: r.adjustedScore !== null ? (StatsEngine.getCategory(r.adjustedScore, cats)?.label || '-') : '-', align: 'center' },
-            { value: stObj ? Store.buildStudentCpNarrative(stObj, activeSubj) : '-', align: 'left' }
+            { value: origNum, type: 'n' },
+            { value: String(att.grade), type: 's' },
+            { value: adjNum, type: 'n' },
+            { value: diffNum, type: 'n' },
+            { value: r.adjustedRank ? Number(r.adjustedRank) : null, type: 'n' },
+            { value: origNum === null ? '-' : (r.passedKkmAdj ? 'Tuntas' : 'Belum Tuntas'), type: 's' },
+            { value: adjNum !== null ? (StatsEngine.getCategory(adjNum, cats)?.label || '-') : '-', type: 's' },
+            { value: stObj ? Store.buildStudentCpNarrative(stObj, activeSubj) : '-', type: 's' }
           ];
         });
 
         const safeName = activeSubj.replace(/[^a-zA-Z0-9_-]/g, '_');
-        this.buildStyledHtmlTableExport({
+        this.writePureXlsxFile({
           title: s.schoolName || 'EduGrade — Laporan Nilai',
           subtitle: `Daftar Nilai & Capaian Kompetensi — Mata Pelajaran: ${activeSubj}`,
           metaLine: `Guru Pengampu: ${teacher?.name || '-'} | Tahun Pelajaran: ${s.academicYear} (${s.semester}) | KKM: ${cfg.kkm}`,
+          sheetName: safeName,
           headers,
           rows,
           filename: `EduGrade_${safeName}.xlsx`
         });
-        UI.toast('File Excel berwarna berhasil diunduh.', 'success');
+        UI.toast('File Excel (.xlsx) berhasil diunduh.', 'success');
       },
 
       exportLegerXlsx() {
@@ -6032,41 +5851,42 @@
         });
 
         const headers = [
-          { label: 'No', align: 'center', bg: '#0B1228' },
-          { label: 'NIS', align: 'center', bg: '#0B1228' },
-          { label: 'Nama Siswa', align: 'left', bg: '#0B1228' },
-          { label: 'Kelas', align: 'center', bg: '#0B1228' },
-          ...allSubjects.map(subj => ({ label: subj, align: 'right', bg: '#1E3A8A' })),
-          { label: 'Rata-rata', align: 'right', bg: '#B45309' }
+          { label: 'No', type: 'n' },
+          { label: 'NIS', type: 's' },
+          { label: 'Nama Siswa', type: 's' },
+          { label: 'Kelas', type: 's' },
+          ...allSubjects.map(subj => ({ label: subj, type: 'n' })),
+          { label: 'Rata-rata', type: 'n' }
         ];
 
         const rows = Store.state.students.map((st, idx) => {
           let sum = 0, cnt = 0;
           const subjCells = allSubjects.map(subj => {
             const val = simMaps[subj]?.get(st.id)?.adjustedScore ?? null;
-            if (val !== null) { sum += val; cnt++; }
-            return { value: val !== null ? val : '-', align: 'right' };
+            if (val !== null) { sum += Number(val); cnt++; }
+            return { value: val !== null ? Number(val) : null, type: 'n' };
           });
-          const avg = cnt > 0 ? (sum / cnt).toFixed(2) : '-';
+          const avg = cnt > 0 ? Utils.round(sum / cnt, 2) : null;
           return [
-            { value: idx + 1, align: 'center' },
-            { value: st.nis, align: 'center' },
-            { value: st.name, align: 'left', bold: true },
-            { value: st.className, align: 'center' },
+            { value: idx + 1, type: 'n' },
+            { value: String(st.nis), type: 's' },
+            { value: String(st.name), type: 's' },
+            { value: String(st.className), type: 's' },
             ...subjCells,
-            { value: avg, align: 'right', bg: '#FEF3C7', color: '#92400E', bold: true }
+            { value: avg, type: 'n' }
           ];
         });
 
-        this.buildStyledHtmlTableExport({
+        this.writePureXlsxFile({
           title: s.schoolName || 'EduGrade — Leger Nilai',
           subtitle: `Leger Nilai Lintas Mata Pelajaran — Tahun Pelajaran ${s.academicYear} (${s.semester})`,
           metaLine: `Total Siswa: ${Store.state.students.length} | Total Mata Pelajaran: ${allSubjects.length}`,
+          sheetName: 'Leger_Lintas_Mapel',
           headers,
           rows,
           filename: 'EduGrade_Leger_Nilai.xlsx'
         });
-        UI.toast('Excel Leger Nilai berwarna berhasil diunduh.', 'success');
+        UI.toast('Excel Leger Nilai (.xlsx) berhasil diunduh.', 'success');
       },
 
       printLegerReport() {
@@ -6150,7 +5970,7 @@
               <td style="font-weight:600;">${Utils.escapeHtml(r.name)}</td>
               <td style="text-align:center;">${Utils.escapeHtml(r.className)}</td>
               <td style="text-align:right;">${r.originalScore ?? '-'}</td>
-              <td style="text-align:center;background:#FEF3C7 !important;color:#92400E;font-weight:600;-webkit-print-color-adjust:exact;">${Utils.escapeHtml(att.spiritual)} / ${Utils.escapeHtml(att.social)}</td>
+              <td style="text-align:center;background:#FEF3C7 !important;color:#92400E;font-weight:600;-webkit-print-color-adjust:exact;">${Utils.escapeHtml(att.grade)}</td>
               <td style="text-align:right;font-weight:bold;background:#DBEAFE !important;color:#1E40AF;-webkit-print-color-adjust:exact;">${r.adjustedScore !== null ? Utils.fmtNum(r.adjustedScore, cfg.rounding) : '-'}</td>
               <td style="text-align:center;font-weight:bold;">#${r.adjustedRank ?? '-'}</td>
               <td style="text-align:center;${statusStyle}">${r.originalScore === null ? '-' : (r.passedKkmAdj ? 'Tuntas' : 'Belum Tuntas')}</td>
@@ -6385,24 +6205,28 @@
             })
           });
           const data = await res.json();
-          if (data && data.ok) {
-            this.updateIndicator('ready', 'Dibersihkan');
-            return true;
-          }
-          if (data && data.error) UI.toast(data.error, 'danger');
-          return false;
+          return Boolean(data && data.ok);
         } catch (err) {
           return false;
         }
       },
 
-      async pullOnLogin() {
+      async pullOnLogin(retryCount = 0) {
         const url = this.getUrl();
         if (!url) return;
-        this.updateIndicator('syncing', 'Memuat...');
+        this.updateIndicator('syncing', 'Menghubungkan...');
         try {
           const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}action=pull&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, { method: 'GET' });
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 12000);
+          const res = await fetch(`${url}${sep}action=pull&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store',
+            redirect: 'follow',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
           const data = await res.json();
           if (data && data.ok && data.data) {
             if (data.data.schools && typeof data.data.schools === 'object') {
@@ -6420,6 +6244,10 @@
                   Store.schools[norm.schoolId] = norm;
                 }
               });
+              const list = Store.getSchoolList();
+              if ((!Store.activeSchoolId || !Store.schools[Store.activeSchoolId]) && list.length > 0) {
+                Store.selectSchool(list[0].schoolId);
+              }
               Store.save(false);
               Auth.renderLoginScreen();
             } else if (data.data.settings && data.data.settings.schoolName) {
@@ -6429,12 +6257,16 @@
               Store.save(false);
               Auth.renderLoginScreen();
             }
-            this.updateIndicator('ready', 'Tersinkron');
+            this.updateIndicator('ready', 'Terhubung');
           } else {
             this.updateIndicator('ready', 'Siap');
           }
         } catch (err) {
-          this.updateIndicator('error', 'Offline');
+          if (retryCount < 2) {
+            setTimeout(() => this.pullOnLogin(retryCount + 1), 1500 * (retryCount + 1));
+          } else {
+            this.updateIndicator('error', 'Coba Sinkron Ulang');
+          }
         }
       },
 
@@ -6448,7 +6280,12 @@
         this.updateIndicator('syncing', 'Memuat...');
         try {
           const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}action=pull&schoolId=${encodeURIComponent(Store.activeSchoolId)}&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, { method: 'GET' });
+          const res = await fetch(`${url}${sep}action=pull&schoolId=${encodeURIComponent(Store.activeSchoolId)}&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store',
+            redirect: 'follow'
+          });
           const data = await res.json();
           if (data && data.ok && data.data && data.data.settings && data.data.settings.schoolName) {
             if (Store.hasPendingLocalChanges) return;
