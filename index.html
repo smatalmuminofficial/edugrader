@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduGrade — Smart Grade Adjuster</title>
+  <!-- Static Brand Favicon & Logo EduGrade -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1228'/%3E%3Cpath d='M32 10L52 19V33C52 44.5 43.4 53.6 32 56C20.6 53.6 12 44.5 12 33V19L32 10Z' fill='%23111D3A' stroke='%23F5C542' stroke-width='2.5'/%3E%3Cpath d='M20 39L28 31L34 36L44 24' fill='none' stroke='%23F5C542' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M37 24H44V31' fill='none' stroke='%23F5C542' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -285,14 +287,21 @@
         <div>
           <div class="flex items-center justify-between gap-2 mb-5">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded bg-[#111D3A] border border-[#F5C542]/50 flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-[#F5C542]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-                  <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+              <!-- STATIC EDUGRADE BRAND LOGO (IMMUTABLE ACROSS REVISIONS) -->
+              <div class="w-10 h-10 rounded-lg bg-[#111D3A] border border-[#F5C542]/60 flex items-center justify-center flex-shrink-0 shadow-inner" data-brand-logo="edugrade-static">
+                <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo EduGrade">
+                  <path d="M32 8L53 17.5V32.5C53 44.8 44 54.4 32 57C20 54.4 11 44.8 11 32.5V17.5L32 8Z" fill="#0B1228" stroke="#F5C542" stroke-width="3"/>
+                  <path d="M19 40L28 31L34.5 36.5L45 23.5" stroke="#F5C542" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M37.5 23.5H45V31" stroke="#F5C542" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="19" cy="40" r="2.5" fill="#3B82F6"/>
+                  <circle cx="28" cy="31" r="2.5" fill="#3B82F6"/>
+                  <circle cx="34.5" cy="36.5" r="2.5" fill="#3B82F6"/>
                 </svg>
               </div>
               <div>
-                <div class="font-bold text-base tracking-tight text-white">EduGrade</div>
+                <div class="font-bold text-base tracking-tight text-white flex items-center gap-1">
+                  <span>Edu</span><span class="text-[#F5C542]">Grade</span>
+                </div>
                 <div class="text-[10.5px] text-slate-400">Smart Grade Adjuster</div>
               </div>
             </div>
@@ -386,13 +395,15 @@
     <aside id="sidebar" class="sidebar bg-navy-grid text-white">
       <div class="flex items-center justify-between px-4 h-14 border-b border-white/10">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded bg-[#111D3A] border border-[#F5C542]/45 flex items-center justify-center flex-shrink-0">
-            <svg class="w-4 h-4 text-[#F5C542]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
-              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+          <!-- STATIC EDUGRADE SIDEBAR BRAND LOGO -->
+          <div class="w-8 h-8 rounded-md bg-[#111D3A] border border-[#F5C542]/55 flex items-center justify-center flex-shrink-0" data-brand-logo="edugrade-static">
+            <svg class="w-5 h-5" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo EduGrade">
+              <path d="M32 8L53 17.5V32.5C53 44.8 44 54.4 32 57C20 54.4 11 44.8 11 32.5V17.5L32 8Z" fill="#0B1228" stroke="#F5C542" stroke-width="3.2"/>
+              <path d="M19 40L28 31L34.5 36.5L45 23.5" stroke="#F5C542" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M37.5 23.5H45V31" stroke="#F5C542" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <div class="brand-text font-bold text-sm tracking-tight text-white truncate">EduGrade</div>
+          <div class="brand-text font-bold text-sm tracking-tight text-white truncate">Edu<span class="text-[#F5C542]">Grade</span></div>
         </div>
         <button id="btn-collapse-sidebar" type="button" title="Ciutkan / Perluas Sidebar" class="hidden lg:inline-flex p-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 transition">
           <svg class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
