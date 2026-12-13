@@ -331,7 +331,7 @@
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">1. Pilih Sekolah</span>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="GasSync.openLoginUrlModal()" class="text-[11px] text-slate-300 hover:text-white underline" title="Atur URL Web App Google Apps Script">⚙ URL Server</button>
+                <button type="button" onclick="GasSync.openLoginUrlModal()" class="text-[11px] text-slate-300 hover:text-white underline" title="Atur atau Salin Link Auto-Setup Server">⚙ Server</button>
                 <button type="button" onclick="Auth.openRegisterSchoolModal()" class="text-[11px] text-amber-400 hover:underline font-semibold">+ Daftar Sekolah</button>
               </div>
             </div>
@@ -1451,6 +1451,13 @@
 
   <script>
     'use strict';
+
+    /* =========================================================
+       0. KONFIGURASI URL SERVER GLOBAL (ISI SEKALI UNTUK SEMUA PERANGKAT)
+       Ganti nilai di bawah dengan URL Web App Google Apps Script (/exec)
+       milik Anda agar setiap perangkat baru langsung terhubung otomatis!
+       ========================================================= */
+    const APP_PRODUCTION_GAS_URL = 'https://script.google.com/macros/s/AKfycbz-dQ9F7pC4sB1p_V279T_p8r3V68v9l2j3rM6u_c0jT5i6a7r9Y6i8u0q/exec';
 
     /* =========================================================
        1. UTILITIES & CRYPTO HELPERS (PER-USER RANDOM SALT)
@@ -6312,7 +6319,7 @@
        12. GOOGLE APPS SCRIPT (GAS) MULTI-SCHOOL SYNC ENGINE
        ========================================================= */
     const GasSync = {
-      DEFAULT_URL: 'https://script.google.com/macros/s/AKfycbz-dQ9F7pC4sB1p_V279T_p8r3V68v9l2j3rM6u_c0jT5i6a7r9Y6i8u0q/exec',
+      DEFAULT_URL: APP_PRODUCTION_GAS_URL,
       API_TOKEN: 'EDUGRADE_ALMUMIN_2026',
       URL_KEY: 'edugrade_gas_webapp_url',
       AUTO_SYNC_KEY: 'edugrade_gas_auto_sync',
@@ -6325,12 +6332,19 @@
           const params = new URLSearchParams(window.location.search);
           const urlFromQuery = params.get('gasUrl');
           if (urlFromQuery && urlFromQuery.startsWith('https://script.google.com/')) {
-            localStorage.setItem(this.URL_KEY, urlFromQuery.trim());
-            return urlFromQuery.trim();
+            const cleanQueryUrl = urlFromQuery.trim();
+            localStorage.setItem(this.URL_KEY, cleanQueryUrl);
+            if (window.history && window.history.replaceState) {
+              const cleanPath = window.location.origin + window.location.pathname;
+              window.history.replaceState({}, document.title, cleanPath);
+            }
+            return cleanQueryUrl;
           }
-          return (localStorage.getItem(this.URL_KEY) || this.DEFAULT_URL).trim();
+          const savedLocal = localStorage.getItem(this.URL_KEY);
+          if (savedLocal && savedLocal.trim()) return savedLocal.trim();
+          return String(this.DEFAULT_URL || '').trim();
         } catch {
-          return this.DEFAULT_URL;
+          return String(this.DEFAULT_URL || '').trim();
         }
       },
 
@@ -6347,19 +6361,30 @@
 
       openLoginUrlModal() {
         const currentUrl = this.getUrl();
+        const isDefaultPlaceholder = currentUrl.includes('AKfycbz-dQ9F7pC4sB1p_V279T_p8r3V68v9l2j3rM6u_c0jT5i6a7r9Y6i8u0q');
         UI.openModal({
-          title: 'Konfigurasi URL Web App Google Apps Script',
+          title: 'Konfigurasi & Auto-Setup Server Google Sheets',
           bodyHtml: `
             <div class="space-y-3 text-xs">
-              <div class="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
-                Pastikan Web App Apps Script sudah di-deploy dengan:<br/>
-                • <strong>Execute as:</strong> Me (email pembuat spreadsheet)<br/>
-                • <strong>Who has access:</strong> Anyone (Siapa saja)<br/>
-                • URL harus berakhiran <code>/exec</code> (bukan <code>/dev</code>).
-              </div>
+              ${isDefaultPlaceholder ? `
+                <div class="p-2.5 rounded bg-rose-50 border border-rose-200 text-rose-800 leading-relaxed">
+                  <strong>Perhatian:</strong> URL saat ini masih menggunakan contoh bawaan. Tempel URL Web App (<code>/exec</code>) hasil deploy Apps Script Anda di bawah ini, lalu bagikan <strong>Link Auto-Setup</strong> ke guru/perangkat lain.
+                </div>
+              ` : `
+                <div class="p-2.5 rounded bg-blue-50 border border-blue-200 text-blue-900 leading-relaxed">
+                  Gunakan tombol <strong>Salin Link Auto-Setup</strong> di bawah agar guru lain di perangkat baru langsung terhubung tanpa perlu mengetik URL server secara manual.
+                </div>
+              `}
               <div>
-                <label class="block font-semibold text-slate-700 mb-1">URL Web App (/exec) *</label>
+                <label class="block font-semibold text-slate-700 mb-1">URL Web App Google Apps Script (/exec) *</label>
                 <input type="url" id="modal-gas-url-input" class="form-input font-mono text-xs" value="${Utils.escapeHtml(currentUrl)}" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="p-2.5 rounded bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="font-semibold text-slate-700">Akses Otomatis Perangkat Baru (Tanpa Setting Manual):</div>
+                <div class="text-[11px] text-slate-600">Salin tautan khusus di bawah ini dan bagikan ke grup guru. Saat dibuka di HP/laptop baru, server otomatis tersimpan permanen.</div>
+                <button type="button" onclick="GasSync.copyShareLinkFromModal()" class="btn btn-gold btn-sm w-full mt-1">
+                  Salin Link Auto-Setup untuk Perangkat Baru
+                </button>
               </div>
               <div id="modal-gas-test-result" class="hidden p-2 rounded border text-[11px]"></div>
             </div>
@@ -6369,6 +6394,24 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="GasSync.saveAndTestFromLoginModal()">Simpan & Uji Koneksi</button>
           `
         });
+      },
+
+      copyShareLinkFromModal() {
+        const inputVal = (document.getElementById('modal-gas-url-input')?.value || '').trim();
+        const urlToUse = inputVal || this.getUrl();
+        if (!urlToUse.startsWith('https://script.google.com/') || !urlToUse.endsWith('/exec')) {
+          UI.toast('Isi URL Web App /exec yang valid terlebih dahulu.', 'warning');
+          return;
+        }
+        this.saveUrl(urlToUse);
+        const shareUrl = `${window.location.origin}${window.location.pathname}?gasUrl=${encodeURIComponent(urlToUse)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl)
+            .then(() => UI.toast('Link Auto-Setup disalin! Perangkat baru yang membuka link ini otomatis terhubung.', 'success'))
+            .catch(() => prompt('Salin link Auto-Setup ini:', shareUrl));
+        } else {
+          prompt('Salin link Auto-Setup ini:', shareUrl);
+        }
       },
 
       async saveAndTestFromLoginModal() {
