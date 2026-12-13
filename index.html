@@ -330,7 +330,10 @@
           <div class="mb-4 pb-3 border-b border-white/10">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300">1. Pilih Sekolah</span>
-              <button type="button" onclick="Auth.openRegisterSchoolModal()" class="text-[11px] text-amber-400 hover:underline font-semibold">+ Daftar Sekolah Baru</button>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="GasSync.openLoginUrlModal()" class="text-[11px] text-slate-300 hover:text-white underline" title="Atur URL Web App Google Apps Script">⚙ URL Server</button>
+                <button type="button" onclick="Auth.openRegisterSchoolModal()" class="text-[11px] text-amber-400 hover:underline font-semibold">+ Daftar Sekolah</button>
+              </div>
             </div>
             <select id="login-school-select" class="w-full rounded bg-[#111D3A] border border-white/20 text-white text-xs px-2.5 py-2 outline-none focus:border-[#F5C542]" onchange="Auth.onSelectSchool(this.value)">
               <option value="">-- Belum Ada Sekolah Terdaftar --</option>
@@ -340,15 +343,18 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">2. Pilih Akun Pengguna</span>
-              <button type="button" onclick="GasSync.pullOnLogin()" class="text-[11px] text-blue-300 hover:underline">↻ Sinkron</button>
+              <button type="button" onclick="GasSync.pullOnLogin(0, true)" class="text-[11px] text-blue-300 hover:underline">↻ Sinkron</button>
             </div>
             <div id="login-quick-teachers" class="space-y-1.5 max-h-52 overflow-y-auto no-scrollbar pr-1"></div>
           </div>
         </div>
 
-        <div class="mt-6 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-          <span id="login-sync-badge">Sheets: Siap</span>
-          <span class="text-slate-500">Internal Sekolah</span>
+        <div class="mt-6 pt-3 border-t border-white/10 space-y-1.5 text-[11px] text-slate-400">
+          <div class="flex items-center justify-between">
+            <span id="login-sync-badge">Sheets: Siap</span>
+            <span class="text-slate-500">Internal Sekolah</span>
+          </div>
+          <div id="login-sync-detail" class="hidden text-[10.5px] text-amber-300/95 bg-white/5 border border-white/10 rounded p-2 leading-snug"></div>
         </div>
       </div>
 
@@ -397,11 +403,6 @@
             </button>
           </div>
         </form>
-
-        <div class="mt-6 pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-          <span>Admin mengelola master data; Guru mengelola nilai, CP & sikap.</span>
-          <span class="font-semibold text-slate-700" id="login-school-footer">Belum ada sekolah dipilih</span>
-        </div>
       </div>
 
     </div>
@@ -2090,7 +2091,6 @@
         const quickContainer = document.getElementById('login-quick-teachers');
         const heading = document.getElementById('login-main-heading');
         const subHeading = document.getElementById('login-sub-heading');
-        const footerSchool = document.getElementById('login-school-footer');
         const submitBtn = document.getElementById('btn-login-submit');
 
         if (schools.length === 0) {
@@ -2099,7 +2099,6 @@
           quickContainer.innerHTML = `<div class="p-2.5 rounded bg-white/5 border border-white/10 text-xs text-slate-400">Belum ada sekolah terdaftar. Klik <strong>+ Daftar Sekolah Baru</strong> untuk memulai.</div>`;
           heading.textContent = 'Daftar Sekolah Baru';
           subHeading.textContent = 'Aplikasi dimulai dari nol. Daftarkan sekolah baru dan buat akun Admin Sekolah pertama.';
-          footerSchool.textContent = '0 Sekolah Terdaftar';
           if (submitBtn) submitBtn.disabled = true;
           return;
         }
@@ -2114,7 +2113,6 @@
         ).join('');
 
         const teachers = Store.state.teachers || [];
-        footerSchool.textContent = Store.state.settings.schoolName || 'Sekolah Aktif';
         heading.textContent = `Masuk — ${Store.state.settings.schoolName}`;
         subHeading.textContent = 'Pilih akun Admin Sekolah atau Guru Mapel Anda untuk masuk.';
 
@@ -5523,6 +5521,264 @@
         Store.save(true, true);
         UI.syncGlobalChrome();
         StudentsView.render();
+        UI.toast('Pengaturan sekolah disimpan.', 'success');
+      },
+
+      renderCategoriesEditor() {
+        const container = document.getElementById('categories-editor');
+        container.innerHTML = this.draftCategories.map((c, idx) => `
+          <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded border border-slate-200">
+            <div class="col-span-4 flex items-center gap-1.5">
+              <input type="color" value="${Utils.escapeHtml(c.color)}" onchange="SettingsView.updateCat(${idx}, 'color', this.value)" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" />
+              <input type="text" value="${Utils.escapeHtml(c.label)}" onchange="SettingsView.updateCat(${idx}, 'label', this.value)" class="form-input py-1 text-xs" placeholder="Label" />
+            </div>
+            <div class="col-span-3">
+              <input type="number" step="0.01" min="0" max="100" value="${c.min}" onchange="SettingsView.updateCat(${idx}, 'min', Number(this.value))" class="form-input py-1 text-xs num" />
+            </div>
+            <div class="col-span-3">
+              <input type="number" step="0.01" min="0" max="100" value="${c.max}" onchange="SettingsView.updateCat(${idx}, 'max', Number(this.value))" class="form-input py-1 text-xs num" />
+            </div>
+            <div class="col-span-2 text-center">
+              <button type="button" onclick="SettingsView.removeCat(${idx})" class="btn btn-outline btn-sm text-rose-600 px-2" ${this.draftCategories.length <= 1 ? 'disabled' : ''}>✕</button>
+            </div>
+          </div>
+        `).join('');
+      },
+
+      updateCat(idx, key, val) {
+        if (this.draftCategories[idx]) {
+          this.draftCategories[idx][key] = val;
+        }
+      },
+
+      addCategoryRow() {
+        this.draftCategories.push({ id: Utils.uid('cat'), label: 'Predikat Baru', min: 0, max: 100, color: '#64748B' });
+        this.renderCategoriesEditor();
+      },
+
+      removeCat(idx) {
+        if (this.draftCategories.length <= 1) return;
+        this.draftCategories.splice(idx, 1);
+        this.renderCategoriesEditor();
+      },
+
+      saveCategories() {
+        if (!Store.isAdmin()) return;
+        const errBox = document.getElementById('categories-error');
+        for (const c of this.draftCategories) {
+          if (!c.label.trim()) {
+            errBox.textContent = 'Nama predikat wajib diisi.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          if (Number.isNaN(c.min) || Number.isNaN(c.max) || c.min < 0 || c.max > 100 || c.min > c.max) {
+            errBox.textContent = `Rentang "${c.label}" tidak valid.`;
+            errBox.classList.remove('hidden');
+            return;
+          }
+        }
+        errBox.classList.add('hidden');
+        Store.state.settings.categories = JSON.parse(JSON.stringify(this.draftCategories));
+        Store.save(true, true);
+        UI.toast('Predikat disimpan.', 'success');
+      },
+
+      resetCategories() {
+        this.draftCategories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        this.renderCategoriesEditor();
+        this.saveCategories();
+      }
+    };
+
+    /* =========================================================
+       11. IMPORT & EXPORT ENGINE
+       ========================================================= */
+    const ImportExport = {
+      parsedRows: [],
+
+      openImportModal() {
+        if (!Store.isAdmin()) return;
+        UI.openModal({
+          title: 'Import Data Siswa (Admin)',
+          size: 'modal-lg',
+          bodyHtml: `
+            <div class="space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-blue-50/70 border border-blue-200">
+                <span class="text-blue-950 font-medium">Format Kolom: <strong>NIS, Nama Siswa, Kelas, JK</strong></span>
+                <button type="button" onclick="ImportExport.downloadTemplate()" class="btn btn-outline btn-sm">Download Template (.xlsx)</button>
+              </div>
+              <input type="file" id="import-file-input" accept=".csv,.xlsx,.xls" class="form-input" onchange="ImportExport.handleFile(event)" />
+              <div id="import-preview-area" class="hidden space-y-2">
+                <div id="import-summary-banner" class="p-2.5 rounded border"></div>
+                <div class="table-container max-h-56 overflow-y-auto no-scrollbar border border-slate-200 rounded">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Baris</th>
+                        <th>NIS</th>
+                        <th>Nama</th>
+                        <th>Kelas</th>
+                        <th>JK</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="import-preview-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Batal</button>
+            <button type="button" id="btn-confirm-import" class="btn btn-primary btn-sm" disabled onclick="ImportExport.commitImport()">Import Siswa</button>
+          `
+        });
+      },
+
+      downloadTemplate() {
+        const sampleClasses = Store.getAllClassNames();
+        const clsA = sampleClasses[0] || 'X IPA 1';
+        const clsB = sampleClasses[1] || clsA;
+        if (typeof window.XLSX !== 'undefined') {
+          const aoa = [
+            ['NIS', 'Nama Siswa', 'Kelas', 'JK'],
+            ['2025101', 'Ahmad Fauzi', clsA, 'L'],
+            ['2025102', 'Nadia Putri', clsB, 'P']
+          ];
+          const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+          ws['!cols'] = [{ wch: 15 }, { wch: 28 }, { wch: 14 }, { wch: 6 }];
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
+          window.XLSX.writeFile(wb, 'Template_Import_Siswa_EduGrade.xlsx');
+          return;
+        }
+        const csv = `NIS,Nama Siswa,Kelas,JK\n2025101,"Ahmad Fauzi","${clsA}",L\n2025102,"Nadia Putri","${clsB}",P\n`;
+        Utils.downloadFile(csv, 'Template_Import_Siswa_EduGrade.csv', 'text/csv;charset=utf-8;');
+      },
+
+      async handleFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        try {
+          let rawRows = [];
+          if (file.name.toLowerCase().endsWith('.csv')) {
+            const text = await file.text();
+            rawRows = this.parseCsvText(text);
+          } else {
+            if (typeof window.XLSX === 'undefined') {
+              UI.toast('Parser XLSX membutuhkan koneksi.', 'danger');
+              return;
+            }
+            const buf = await file.arrayBuffer();
+            const wb = window.XLSX.read(buf, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            rawRows = window.XLSX.utils.sheet_to_json(ws, { defval: '' });
+          }
+          this.validateRows(rawRows);
+        } catch (err) {
+          UI.toast('Gagal membaca file.', 'danger');
+        }
+      },
+
+      parseCsvText(text) {
+        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+        if (lines.length < 2) return [];
+        const delim = lines[0].includes(';') ? ';' : ',';
+        const headers = lines[0].split(delim).map(h => h.replace(/^"|"$/g, '').trim());
+        return lines.slice(1).map(line => {
+          const vals = line.split(delim).map(v => v.replace(/^"|"$/g, '').trim());
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = vals[i] ?? ''; });
+          return obj;
+        });
+      },
+
+      validateRows(rawRows) {
+        const existingNis = new Set(Store.state.students.map(s => s.nis.toLowerCase()));
+        const seenInFile = new Set();
+        this.parsedRows = [];
+        let validCount = 0;
+        let errorCount = 0;
+
+        rawRows.forEach((r, idx) => {
+          const keys = Object.keys(r);
+          const findVal = (patterns) => {
+            const k = keys.find(key => patterns.some(p => key.toLowerCase().includes(p)));
+            return k ? String(r[k]).trim() : '';
+          };
+
+          const nis = findVal(['nis']);
+          const name = findVal(['nama', 'name']);
+          const className = findVal(['kelas', 'class', 'rombel']);
+          const genderRaw = findVal(['jk', 'kelamin', 'gender']).toUpperCase();
+          const gender = (genderRaw === 'L' || genderRaw === 'P') ? genderRaw : '';
+
+          const errors = [];
+          if (!nis) errors.push('NIS kosong');
+          if (!name) errors.push('Nama kosong');
+          if (!className) errors.push('Kelas kosong');
+          if (nis && existingNis.has(nis.toLowerCase())) errors.push('NIS sudah ada');
+          if (nis && seenInFile.has(nis.toLowerCase())) errors.push('NIS duplikat');
+
+          if (nis) seenInFile.add(nis.toLowerCase());
+
+          const valid = errors.length === 0;
+          if (valid) validCount++;
+          else errorCount++;
+
+          this.parsedRows.push({ rowNum: idx + 2, nis, name, className, gender, valid, errors });
+        });
+
+        document.getElementById('import-preview-area').classList.remove('hidden');
+        const banner = document.getElementById('import-summary-banner');
+        banner.className = `p-2.5 rounded border ${errorCount > 0 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-green-50 border-green-200 text-green-900'}`;
+        banner.innerHTML = `<strong>${validCount} valid</strong>, <strong>${errorCount} dilewati</strong>.`;
+
+        document.getElementById('import-preview-tbody').innerHTML = this.parsedRows.slice(0, 50).map(r => `
+          <tr>
+            <td class="num">${r.rowNum}</td>
+            <td class="num">${Utils.escapeHtml(r.nis || '-')}</td>
+            <td>${Utils.escapeHtml(r.name || '-')}</td>
+            <td>${Utils.escapeHtml(r.className || '-')}</td>
+            <td>${Utils.escapeHtml(r.gender || '-')}</td>
+            <td>${r.valid ? '<span class="badge badge-success">OK</span>' : `<span class="badge badge-danger">${Utils.escapeHtml(r.errors.join(', '))}</span>`}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('btn-confirm-import').disabled = validCount === 0;
+      },
+
+      commitImport() {
+        if (!Store.isAdmin()) return;
+        const validRows = this.parsedRows.filter(r => r.valid);
+        if (!validRows.length) return;
+        const now = new Date().toISOString();
+        if (!Array.isArray(Store.state.classes)) Store.state.classes = [];
+
+        validRows.forEach(r => {
+          Store.state.deletedNis = (Store.state.deletedNis || []).filter(n => n.toLowerCase() !== r.nis.toLowerCase());
+          const clsExists = Store.state.classes.some(c => c.name.toLowerCase() === r.className.toLowerCase());
+          if (!clsExists) {
+            Store.state.classes.push({ id: Utils.uid('cls'), name: r.className, gradeLevel: '', homeroomTeacher: '' });
+          }
+          Store.state.students.push({
+            id: Utils.uid('std'),
+            nis: r.nis,
+            name: r.name,
+            className: r.className,
+            gender: r.gender,
+            scores: {},
+            cpScores: {},
+            attitudes: {},
+            createdAt: now,
+            updatedAt: now
+          });
+        });
+
+        Store.save(true, true);
+        UI.closeModal();
+        UI.syncGlobalChrome();
+        StudentsView.render();
         UI.toast(`${validRows.length} siswa diimpor ke master data.`, 'success');
       },
 
@@ -6089,6 +6345,96 @@
         }
       },
 
+      openLoginUrlModal() {
+        const currentUrl = this.getUrl();
+        UI.openModal({
+          title: 'Konfigurasi URL Web App Google Apps Script',
+          bodyHtml: `
+            <div class="space-y-3 text-xs">
+              <div class="p-2.5 rounded bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
+                Pastikan Web App Apps Script sudah di-deploy dengan:<br/>
+                • <strong>Execute as:</strong> Me (email pembuat spreadsheet)<br/>
+                • <strong>Who has access:</strong> Anyone (Siapa saja)<br/>
+                • URL harus berakhiran <code>/exec</code> (bukan <code>/dev</code>).
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">URL Web App (/exec) *</label>
+                <input type="url" id="modal-gas-url-input" class="form-input font-mono text-xs" value="${Utils.escapeHtml(currentUrl)}" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div id="modal-gas-test-result" class="hidden p-2 rounded border text-[11px]"></div>
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">Tutup</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="GasSync.saveAndTestFromLoginModal()">Simpan & Uji Koneksi</button>
+          `
+        });
+      },
+
+      async saveAndTestFromLoginModal() {
+        const input = document.getElementById('modal-gas-url-input');
+        const resBox = document.getElementById('modal-gas-test-result');
+        const url = (input?.value || '').trim();
+        if (!url.startsWith('https://script.google.com/') || !url.endsWith('/exec')) {
+          resBox.className = 'p-2 rounded border text-[11px] bg-rose-50 border-rose-200 text-rose-800';
+          resBox.textContent = 'URL tidak valid. Harus dimulai dengan https://script.google.com/ dan diakhiri /exec.';
+          resBox.classList.remove('hidden');
+          return;
+        }
+        this.saveUrl(url);
+        resBox.className = 'p-2 rounded border text-[11px] bg-blue-50 border-blue-200 text-blue-800';
+        resBox.textContent = 'Menguji koneksi ke Google Sheets...';
+        resBox.classList.remove('hidden');
+        await this.pullOnLogin(0, true);
+        const detailEl = document.getElementById('login-sync-detail');
+        if (detailEl && !detailEl.classList.contains('hidden')) {
+          resBox.className = 'p-2 rounded border text-[11px] bg-rose-50 border-rose-200 text-rose-800';
+          resBox.textContent = detailEl.textContent;
+        } else {
+          resBox.className = 'p-2 rounded border text-[11px] bg-green-50 border-green-200 text-green-800';
+          resBox.textContent = 'Berhasil terhubung dan tersinkron dengan Google Sheets!';
+          setTimeout(() => UI.closeModal(), 900);
+        }
+      },
+
+      async fetchGasJson(fullUrl, options = {}, timeoutMs = 20000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const res = await fetch(fullUrl, {
+            method: options.method || 'GET',
+            mode: 'cors',
+            credentials: 'omit',
+            redirect: 'follow',
+            headers: options.headers || undefined,
+            body: options.body || undefined,
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+
+          const rawText = await res.text();
+          let parsed;
+          try {
+            parsed = JSON.parse(rawText);
+          } catch {
+            if (rawText.includes('ServiceLogin') || rawText.includes('accounts.google.com') || rawText.includes('<!DOCTYPE html>')) {
+              throw new Error('Izin akses Web App masih dibatasi. Ubah "Who has access" di Apps Script menjadi "Anyone".');
+            }
+            throw new Error(`Respons server bukan JSON (HTTP ${res.status}). Pastikan URL berakhiran /exec.`);
+          }
+          return parsed;
+        } catch (err) {
+          clearTimeout(timer);
+          if (err.name === 'AbortError') {
+            throw new Error('Waktu koneksi habis (timeout 20 detik). Periksa jaringan atau ulangi sinkronisasi.');
+          }
+          if (err.message === 'Failed to fetch') {
+            throw new Error('Koneksi diblokir browser/CORS. Pastikan Web App di-deploy dengan akses "Anyone" dan URL /exec benar.');
+          }
+          throw err;
+        }
+      },
+
       isAutoSyncEnabled() {
         try {
           const val = localStorage.getItem(this.AUTO_SYNC_KEY);
@@ -6170,7 +6516,7 @@
         const url = this.getUrl();
         if (!url) return null;
         try {
-          const res = await fetch(url, {
+          return await this.fetchGasJson(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
@@ -6182,9 +6528,8 @@
               hashedPin: storedHash
             })
           });
-          return await res.json();
         } catch (err) {
-          return { ok: false, error: 'Gagal menghubungi server autentikasi.' };
+          return { ok: false, error: err.message || 'Gagal menghubungi server autentikasi.' };
         }
       },
 
@@ -6192,7 +6537,7 @@
         const url = this.getUrl();
         if (!url) return false;
         try {
-          const res = await fetch(url, {
+          const data = await this.fetchGasJson(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
@@ -6204,30 +6549,27 @@
               hashedPin: storedHash
             })
           });
-          const data = await res.json();
           return Boolean(data && data.ok);
         } catch (err) {
           return false;
         }
       },
 
-      async pullOnLogin(retryCount = 0) {
+      async pullOnLogin(retryCount = 0, showToastOnResult = false) {
         const url = this.getUrl();
         if (!url) return;
+        const detailEl = document.getElementById('login-sync-detail');
+        if (detailEl) detailEl.classList.add('hidden');
         this.updateIndicator('syncing', 'Menghubungkan...');
+
         try {
           const sep = url.includes('?') ? '&' : '?';
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 12000);
-          const res = await fetch(`${url}${sep}action=pull&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, {
-            method: 'GET',
-            mode: 'cors',
-            cache: 'no-store',
-            redirect: 'follow',
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-          const data = await res.json();
+          const data = await this.fetchGasJson(
+            `${url}${sep}action=pull&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`,
+            { method: 'GET' },
+            20000
+          );
+
           if (data && data.ok && data.data) {
             if (data.data.schools && typeof data.data.schools === 'object') {
               Object.keys(data.data.schools).forEach(sid => {
@@ -6258,14 +6600,23 @@
               Auth.renderLoginScreen();
             }
             this.updateIndicator('ready', 'Terhubung');
+            if (showToastOnResult) UI.toast('Berhasil terhubung ke Google Sheets.', 'success');
+          } else if (data && !data.ok) {
+            throw new Error(data.error || 'Token atau konfigurasi server tidak cocok.');
           } else {
-            this.updateIndicator('ready', 'Siap');
+            this.updateIndicator('ready', 'Terhubung (Kosong)');
+            if (showToastOnResult) UI.toast('Terhubung ke server (belum ada data sekolah).', 'info');
           }
         } catch (err) {
-          if (retryCount < 2) {
-            setTimeout(() => this.pullOnLogin(retryCount + 1), 1500 * (retryCount + 1));
+          if (retryCount < 1) {
+            setTimeout(() => this.pullOnLogin(retryCount + 1, showToastOnResult), 1200);
           } else {
-            this.updateIndicator('error', 'Coba Sinkron Ulang');
+            this.updateIndicator('error', 'Gagal Terhubung');
+            if (detailEl) {
+              detailEl.textContent = err.message || 'Gagal terhubung ke Google Sheets.';
+              detailEl.classList.remove('hidden');
+            }
+            if (showToastOnResult) UI.toast(err.message || 'Gagal terhubung ke Google Sheets.', 'danger');
           }
         }
       },
@@ -6280,13 +6631,11 @@
         this.updateIndicator('syncing', 'Memuat...');
         try {
           const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}action=pull&schoolId=${encodeURIComponent(Store.activeSchoolId)}&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, {
-            method: 'GET',
-            mode: 'cors',
-            cache: 'no-store',
-            redirect: 'follow'
-          });
-          const data = await res.json();
+          const data = await this.fetchGasJson(
+            `${url}${sep}action=pull&schoolId=${encodeURIComponent(Store.activeSchoolId)}&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`,
+            { method: 'GET' },
+            20000
+          );
           if (data && data.ok && data.data && data.data.settings && data.data.settings.schoolName) {
             if (Store.hasPendingLocalChanges) return;
             const normalized = Store.validateBackupData(data.data);
@@ -6317,8 +6666,11 @@
         this.setStatus('Menguji koneksi...');
         try {
           const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}action=ping&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, { method: 'GET' });
-          const data = await res.json();
+          const data = await this.fetchGasJson(
+            `${url}${sep}action=ping&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`,
+            { method: 'GET' },
+            20000
+          );
           if (data && data.ok) {
             this.setStatus(`Terhubung: "${data.spreadsheetName || 'Google Sheets'}"`);
             this.updateIndicator('ready', 'Tersinkron');
@@ -6354,7 +6706,7 @@
         payloadState.settings.teacherName = teacher?.name || '';
 
         try {
-          const res = await fetch(url, {
+          const data = await this.fetchGasJson(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
@@ -6364,8 +6716,7 @@
               autoSheetNaming: this.isAutoNamingEnabled(),
               data: payloadState
             })
-          });
-          const data = await res.json();
+          }, 25000);
           if (data && data.ok) {
             if (data.data && data.data.settings && data.data.settings.schoolName) {
               const merged = Store.validateBackupData(data.data);
@@ -6408,8 +6759,11 @@
 
         try {
           const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}action=pull&schoolId=${encodeURIComponent(Store.activeSchoolId)}&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`, { method: 'GET' });
-          const data = await res.json();
+          const data = await this.fetchGasJson(
+            `${url}${sep}action=pull&schoolId=${encodeURIComponent(Store.activeSchoolId)}&token=${encodeURIComponent(this.API_TOKEN)}&t=${Date.now()}`,
+            { method: 'GET' },
+            20000
+          );
           if (data && data.ok && data.data && data.data.settings && data.data.settings.schoolName) {
             const normalized = Store.validateBackupData(data.data);
             const localTeachers = Store.state.teachers || [];
